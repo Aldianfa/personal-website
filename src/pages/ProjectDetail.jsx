@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import NavBar from '../components/NavBar'
 import ProjectImageSlider from '../components/ProjectImageSlider'
+import CountryBadge from '../components/CountryBadge'
 import { getAllProjects } from '../lib/queries'
 import { getProjectImages } from '../lib/projectMedia'
 import { localizeProject } from '../lib/i18n'
@@ -67,7 +68,19 @@ export default function ProjectDetail() {
               : !project ? <section className="mt-6 rounded-[2rem] bg-surface p-10 text-center"><h1 className="text-2xl font-semibold">{d.notFoundTitle}</h1><p className="mt-3 text-sm text-muted">{d.notFoundDesc}</p><Link to="/work" className={`mt-6 inline-flex min-h-11 items-center rounded-full bg-ink px-6 text-sm text-white ${focus}`}>{d.exploreWork}</Link></section>
                 : <motion.article initial={{ opacity: 0, y: reduceMotion ? 0 : 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.35 }}>
                   <header className="py-6 md:pb-8">
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">{d.selectedWork}{project.year ? ` / ${project.year}` : ''}</p>
+                    <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-accent">
+                      <span>{d.selectedWork}{project.year ? ` / ${project.year}` : ''}</span>
+                      {project.country_code && (
+                        <>
+                          <span aria-hidden="true" className="text-ink/25">·</span>
+                          <CountryBadge
+                            code={project.country_code}
+                            lang={lang}
+                            className="normal-case tracking-normal font-medium text-ink/75"
+                          />
+                        </>
+                      )}
+                    </div>
                     <h1 className="mt-4 max-w-4xl break-words text-4xl font-semibold leading-tight tracking-tight md:text-5xl">{project.title}</h1>
                     {project.summary && <p className="mt-4 max-w-3xl text-base leading-relaxed text-muted md:text-lg">{project.summary}</p>}
                     <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
@@ -88,6 +101,14 @@ export default function ProjectDetail() {
                   />
                   <div className="grid gap-6 py-8 md:grid-cols-[1fr_2fr] md:gap-10">
                     <aside className="space-y-6 self-start rounded-[2rem] border border-black/[0.04] bg-surface p-6" aria-label="Project details">
+                      {project.country_code && (
+                        <section className="border-b border-black/[0.06] pb-5" aria-labelledby="project-location">
+                          <h2 id="project-location" className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{d.location}</h2>
+                          <div className="mt-3 text-sm font-medium text-ink/85">
+                            <CountryBadge code={project.country_code} lang={lang} />
+                          </div>
+                        </section>
+                      )}
                       <section aria-labelledby="project-role">
                         <h2 id="project-role" className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{d.myRole}</h2>
                         <p className="mt-3 whitespace-pre-line break-words text-sm leading-relaxed text-ink/80">{project.role?.trim() || d.roleFallback}</p>

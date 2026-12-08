@@ -15,9 +15,11 @@ import {
 } from '../../lib/adminQueries'
 import { getProjectImages } from '../../lib/projectMedia'
 import { localizeProject, TRANSLATIONS } from '../../lib/i18n'
+import { COUNTRY_OPTIONS } from '../../lib/countryPresets'
 import { useAdminToast } from '../../components/admin/adminContexts'
 import ConfirmModal from '../../components/admin/ConfirmModal'
 import ProjectImageSlider from '../../components/ProjectImageSlider'
+import CountryBadge, { CountryFlag } from '../../components/CountryBadge'
 
 const EMPTY_ID_TRANSLATION = {
   title: '',
@@ -31,6 +33,7 @@ const EMPTY_FORM = {
   title: '',
   slug: '',
   year: new Date().getFullYear(),
+  country_code: '',
   summary: '',
   role: '',
   context: '',
@@ -110,6 +113,13 @@ function ProjectLivePreview({ form, selectedTechs, previewLang, onChangePreviewL
         <div className="mx-auto max-w-lg overflow-hidden rounded-[2rem] border border-black/[0.06] bg-surface p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
+              {form.country_code && (
+                <div className="mb-1.5 flex items-center gap-2 text-xs font-medium text-muted">
+                  <CountryBadge code={form.country_code} lang={previewLang} />
+                  {form.year && <span aria-hidden="true">·</span>}
+                  {form.year && <span>{form.year}</span>}
+                </div>
+              )}
               <h3 className="text-2xl font-semibold tracking-tight text-ink">
                 {localized.title?.trim() || 'Untitled project'}
               </h3>
@@ -142,9 +152,19 @@ function ProjectLivePreview({ form, selectedTechs, previewLang, onChangePreviewL
         </p>
 
         <header className="pb-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
-            {d.selectedWork}{form.year ? ` / ${form.year}` : ''}
-          </p>
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-accent">
+            <span>{d.selectedWork}{form.year ? ` / ${form.year}` : ''}</span>
+            {form.country_code && (
+              <>
+                <span aria-hidden="true" className="text-ink/25">·</span>
+                <CountryBadge
+                  code={form.country_code}
+                  lang={previewLang}
+                  className="normal-case tracking-normal font-medium text-ink/75"
+                />
+              </>
+            )}
+          </div>
           <h2 className="mt-3 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
             {localized.title?.trim() || 'Untitled project'}
           </h2>
@@ -185,6 +205,16 @@ function ProjectLivePreview({ form, selectedTechs, previewLang, onChangePreviewL
 
         <div className="mt-8 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-10">
           <aside className="min-w-0 space-y-6 self-start rounded-[2rem] border border-black/[0.04] bg-surface p-6">
+            {form.country_code && (
+              <div className="border-b border-black/[0.06] pb-5">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                  {d.location}
+                </h3>
+                <div className="mt-3 text-sm font-medium text-ink/85">
+                  <CountryBadge code={form.country_code} lang={previewLang} />
+                </div>
+              </div>
+            )}
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
                 {d.myRole}
@@ -343,6 +373,7 @@ export default function AdminProjectEditor() {
             title: project.title || '',
             slug: project.slug || '',
             year: project.year ?? '',
+            country_code: project.country_code || '',
             summary: project.summary || '',
             role: project.role || '',
             context: project.context || '',
@@ -1306,6 +1337,32 @@ export default function AdminProjectEditor() {
                     onChange={(e) => updateField('sort_order', e.target.value)}
                     className={inputBase}
                   />
+                </div>
+              </div>
+
+              <div className="mt-4">
+                <label htmlFor="proj-country" className={labelBase}>
+                  Country / Region
+                </label>
+                <div className="flex items-center gap-2.5">
+                  {form.country_code && (
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] bg-surface/60">
+                      <CountryFlag code={form.country_code} className="h-4 w-6" />
+                    </span>
+                  )}
+                  <select
+                    id="proj-country"
+                    value={form.country_code}
+                    onChange={(e) => updateField('country_code', e.target.value)}
+                    className={inputBase}
+                  >
+                    <option value="">None (hidden)</option>
+                    {COUNTRY_OPTIONS.map((opt) => (
+                      <option key={opt.code} value={opt.code}>
+                        {opt.en} ({opt.code})
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
             </section>

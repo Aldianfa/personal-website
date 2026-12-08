@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import NavBar from '../components/NavBar'
 import ProjectImageSlider from '../components/ProjectImageSlider'
+import CountryBadge from '../components/CountryBadge'
 import './Work.css'
 import { getAllProjects } from '../lib/queries'
 import { getProjectImages } from '../lib/projectMedia'
@@ -60,6 +61,13 @@ function ProjectCard({ project, index, lang, t }) {
     >
       <div className="work-card-header">
         <div className="min-w-0">
+          {localized.country_code && (
+            <div className="mb-1.5 flex items-center gap-2 text-xs font-medium text-muted">
+              <CountryBadge code={localized.country_code} lang={lang} />
+              {localized.year && <span aria-hidden="true">·</span>}
+              {localized.year && <span>{localized.year}</span>}
+            </div>
+          )}
           <h2 className="text-2xl font-semibold leading-tight tracking-tight md:text-[28px]">{localized.title}</h2>
           {localized.summary && <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink/60 md:text-lg">{localized.summary}</p>}
         </div>

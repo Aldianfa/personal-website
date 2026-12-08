@@ -8,6 +8,7 @@ import {
 } from '../../lib/adminQueries'
 import { useAdminToast } from '../../components/admin/adminContexts'
 import ConfirmModal from '../../components/admin/ConfirmModal'
+import CountryBadge from '../../components/CountryBadge'
 import { getProjectImages } from '../../lib/projectMedia'
 
 export default function AdminProjects() {
@@ -349,6 +350,14 @@ export default function AdminProjects() {
                         <span className="rounded-md bg-surface px-2 py-0.5 text-[11px] font-medium text-muted">
                           {project.year}
                         </span>
+                      )}
+
+                      {project.country_code && (
+                        <CountryBadge
+                          code={project.country_code}
+                          lang="en"
+                          className="rounded-md border border-black/[0.06] bg-surface/70 px-2 py-0.5 text-[11px] font-medium text-ink/80"
+                        />
                       )}
 
                       {project.is_featured && (

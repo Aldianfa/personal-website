@@ -1,5 +1,6 @@
 import { supabase } from '../supabaseClient'
 import { getProjectImages } from './projectMedia'
+import { normalizeCountryCode } from './countryPresets'
 
 export const MEDIA_BUCKET = 'portfolio-media'
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024 // 5 MB
@@ -232,11 +233,13 @@ function normalizeProjectPayload(raw) {
   const galleryImages = normalizeGalleryImages(raw.gallery_images, raw.cover_image)
   const coverImage = galleryImages[0]?.url || String(raw.cover_image || '').trim() || null
   const translations = normalizeTranslations(raw.translations)
+  const countryCode = normalizeCountryCode(raw.country_code) || null
 
   return {
     title: String(raw.title || '').trim(),
     slug: slugify(raw.slug || raw.title),
     year: Number.isNaN(yearNum) ? null : yearNum,
+    country_code: countryCode,
     summary: String(raw.summary || '').trim() || null,
     role: String(raw.role || '').trim() || null,
     context: String(raw.context || '').trim() || null,
@@ -362,32 +365,50 @@ function isMissingColumnCacheError(error, columnName) {
   )
 }
 
+async function writeProjectWithColumnFallback(operation, payload) {
+  let attemptPayload = { ...payload }
+  for (let i = 0; i < 3; i += 1) {
+    const res = await operation(attemptPayload)
+    if (!res.error) return res
+
+    if (
+      'translations' in attemptPayload &&
+      isMissingColumnCacheError(res.error, 'translations')
+    ) {
+      if (Object.keys(attemptPayload.translations || {}).length > 0) {
+        throw new Error(
+          'Column "translations" is missing in Supabase. Run docs/sql/cms-setup.sql in the Supabase SQL Editor to save Indonesian translations.'
+        )
+      }
+      delete attemptPayload.translations
+      continue
+    }
+
+    if (
+      'country_code' in attemptPayload &&
+      isMissingColumnCacheError(res.error, 'country_code')
+    ) {
+      if (attemptPayload.country_code) {
+        throw new Error(
+          'Column "country_code" is missing in Supabase. Run docs/sql/cms-setup.sql in the Supabase SQL Editor to save project country.'
+        )
+      }
+      delete attemptPayload.country_code
+      continue
+    }
+
+    return res
+  }
+  return operation(attemptPayload)
+}
+
 export async function createProject(rawPayload, technologyIds = []) {
   const payload = normalizeProjectPayload(rawPayload)
 
-  let { data, error } = await supabase
-    .from('projects')
-    .insert(payload)
-    .select('*')
-    .single()
-
-  if (error && isMissingColumnCacheError(error, 'translations')) {
-    const hasTranslations = Object.keys(payload.translations || {}).length > 0
-    if (hasTranslations) {
-      throw new Error(
-        'Column "translations" is missing in Supabase. Run docs/sql/cms-setup.sql in the Supabase SQL Editor to save Indonesian translations.'
-      )
-    }
-    const fallbackPayload = { ...payload }
-    delete fallbackPayload.translations
-    const retry = await supabase
-      .from('projects')
-      .insert(fallbackPayload)
-      .select('*')
-      .single()
-    data = retry.data
-    error = retry.error
-  }
+  const { data, error } = await writeProjectWithColumnFallback(
+    (body) => supabase.from('projects').insert(body).select('*').single(),
+    payload
+  )
 
   if (error) {
     throw new Error(formatSupabaseError(error, 'Failed to create project.'))
@@ -403,31 +424,10 @@ export async function createProject(rawPayload, technologyIds = []) {
 export async function updateProject(id, rawPayload, technologyIds = []) {
   const payload = normalizeProjectPayload(rawPayload)
 
-  let { data, error } = await supabase
-    .from('projects')
-    .update(payload)
-    .eq('id', id)
-    .select('*')
-    .single()
-
-  if (error && isMissingColumnCacheError(error, 'translations')) {
-    const hasTranslations = Object.keys(payload.translations || {}).length > 0
-    if (hasTranslations) {
-      throw new Error(
-        'Column "translations" is missing in Supabase. Run docs/sql/cms-setup.sql in the Supabase SQL Editor to save Indonesian translations.'
-      )
-    }
-    const fallbackPayload = { ...payload }
-    delete fallbackPayload.translations
-    const retry = await supabase
-      .from('projects')
-      .update(fallbackPayload)
-      .eq('id', id)
-      .select('*')
-      .single()
-    data = retry.data
-    error = retry.error
-  }
+  const { data, error } = await writeProjectWithColumnFallback(
+    (body) => supabase.from('projects').update(body).eq('id', id).select('*').single(),
+    payload
+  )
 
   if (error) {
     throw new Error(formatSupabaseError(error, 'Failed to update project.'))

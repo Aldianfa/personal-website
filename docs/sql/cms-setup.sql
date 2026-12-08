@@ -7,11 +7,13 @@
 alter table public.projects
   add column if not exists role text,
   add column if not exists context text,
+  add column if not exists country_code varchar(16),
   add column if not exists gallery_images jsonb not null default '[]'::jsonb,
   add column if not exists translations jsonb not null default '{}'::jsonb;
 
 comment on column public.projects.role is 'Personal role and responsibilities for the project.';
 comment on column public.projects.context is 'Project background, audience, and problem being addressed.';
+comment on column public.projects.country_code is 'Optional ISO country code (e.g. ID, SG, US, JP, GLOBAL) for project branding.';
 comment on column public.projects.gallery_images is 'Ordered array of project gallery images: [{"url": "...", "caption": "...", "caption_id": "..."}]. First image stays synced with cover_image.';
 comment on column public.projects.translations is 'Optional localized fields per language code, e.g. {"id": {"title": "...", "summary": "...", "role": "...", "context": "...", "description": "..."}}.';
 
