@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useLanguage } from './languageContext'
 
 export default function Footer() {
+  const { t } = useLanguage()
+  const f = t.footer
   const [copied, setCopied] = useState(false)
   const [currentTime, setCurrentTime] = useState('')
 
@@ -45,14 +48,13 @@ export default function Footer() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
               </span>
-              <span>Available for collaboration</span>
+              <span>{f.available}</span>
             </div>
             <h2 className="mt-4 text-3xl font-semibold leading-[1.08] tracking-tight sm:text-4xl md:text-5xl">
-              Let&apos;s build something meaningful together.
+              {f.headline}
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted sm:text-lg">
-              Have a clinical system, complex product, or engineering problem to discuss?
-              I&apos;m always open to discussing new opportunities.
+              {f.description}
             </p>
           </div>
 
@@ -82,7 +84,7 @@ export default function Footer() {
                     exit={{ opacity: 0, y: -6, scale: 0.9 }}
                     className="absolute -top-9 left-1/2 -translate-x-1/2 rounded-full bg-ink px-3 py-1 text-xs font-semibold text-white shadow-lg"
                   >
-                    Copied! 📋
+                    {f.copied}
                   </motion.span>
                 )}
               </AnimatePresence>
@@ -92,7 +94,7 @@ export default function Footer() {
               href="mailto:hi@izzul.dev"
               className="flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-medium text-white transition hover:bg-ink/85 active:scale-95"
             >
-              <span>Send Email</span>
+              <span>{f.sendEmail}</span>
               <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <line x1="7" y1="17" x2="17" y2="7" />
                 <polyline points="7 7 17 7 17 17" />
@@ -105,35 +107,35 @@ export default function Footer() {
         <div className="grid gap-10 py-12 sm:grid-cols-2 md:grid-cols-4 md:py-16">
           {/* Col 1: Jakarta Time */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">Local Time</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">{f.localTime}</p>
             <p className="mt-2 text-xl font-medium tracking-tight text-ink font-mono">
               {currentTime || 'Jakarta, ID'}
             </p>
-            <p className="mt-1 text-xs text-muted">Jakarta, Indonesia (GMT+7)</p>
+            <p className="mt-1 text-xs text-muted">{f.location}</p>
           </div>
 
           {/* Col 2: Navigation */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">Navigation</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">{f.navigation}</p>
             <ul className="mt-3 space-y-2 text-sm">
               <li>
                 <Link to="/" className="text-ink/80 transition hover:text-accent">
-                  Overview
+                  {f.overview}
                 </Link>
               </li>
               <li>
                 <Link to="/about" className="text-ink/80 transition hover:text-accent">
-                  About Me
+                  {f.aboutMe}
                 </Link>
               </li>
               <li>
                 <Link to="/work" className="text-ink/80 transition hover:text-accent">
-                  Selected Work
+                  {f.selectedWork}
                 </Link>
               </li>
               <li>
                 <Link to="/stories" className="text-ink/80 transition hover:text-accent">
-                  Story Archive
+                  {f.storyArchive}
                 </Link>
               </li>
             </ul>
@@ -141,7 +143,7 @@ export default function Footer() {
 
           {/* Col 3: Social & Profiles */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">Connect</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">{f.connect}</p>
             <ul className="mt-3 space-y-2 text-sm">
               <li>
                 <a
@@ -171,7 +173,7 @@ export default function Footer() {
                   download="Izzul_CV.pdf"
                   className="inline-flex items-center gap-1.5 text-ink/80 transition hover:text-accent"
                 >
-                  <span>Resume (PDF)</span>
+                  <span>{f.resumePdf}</span>
                   <span className="text-xs text-muted">↓</span>
                 </a>
               </li>
@@ -181,15 +183,15 @@ export default function Footer() {
           {/* Col 4: Quick Action & Back to Top */}
           <div className="flex flex-col justify-between sm:items-start md:items-end">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">Status</p>
-              <p className="mt-2 text-sm text-ink/80">Crafting intentional software with high-velocity curiosity.</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">{f.status}</p>
+              <p className="mt-2 text-sm text-ink/80">{f.statusCopy}</p>
             </div>
             <button
               type="button"
               onClick={scrollToTop}
               className="mt-6 inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white/60 px-4 py-2 text-xs font-semibold text-ink/70 backdrop-blur transition hover:border-ink/25 hover:text-ink active:scale-95"
             >
-              <span>Back to top</span>
+              <span>{f.backToTop}</span>
               <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <line x1="12" y1="19" x2="12" y2="5" />
                 <polyline points="5 12 12 5 19 12" />
@@ -200,9 +202,9 @@ export default function Footer() {
 
         {/* Bottom Colophon */}
         <div className="flex flex-col items-center justify-between gap-4 border-t border-ink/10 pt-8 text-xs text-muted sm:flex-row">
-          <p>© {new Date().getFullYear()} Izzul. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Izzul. {f.rights}</p>
           <p className="text-center sm:text-right">
-            Designed with Apple minimalist aesthetics & intentional engineering.
+            {f.colophon}
           </p>
         </div>
       </div>

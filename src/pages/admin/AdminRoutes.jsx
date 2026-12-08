@@ -5,6 +5,10 @@ import AdminLogin from './AdminLogin'
 import AdminProjects from './AdminProjects'
 import AdminProjectEditor from './AdminProjectEditor'
 import AdminTechnologies from './AdminTechnologies'
+import AdminAboutExperience from './AdminAboutExperience'
+import AdminAboutEducation from './AdminAboutEducation'
+import AdminAboutAwards from './AdminAboutAwards'
+import AdminAboutTechStack from './AdminAboutTechStack'
 
 export default function AdminRoutes() {
   return (
@@ -23,6 +27,10 @@ export default function AdminRoutes() {
           <Route path="projects/new" element={<AdminProjectEditor />} />
           <Route path="projects/:slug" element={<AdminProjectEditor />} />
           <Route path="technologies" element={<AdminTechnologies />} />
+          <Route path="about/experience" element={<AdminAboutExperience />} />
+          <Route path="about/education" element={<AdminAboutEducation />} />
+          <Route path="about/awards" element={<AdminAboutAwards />} />
+          <Route path="about/tech-stack" element={<AdminAboutTechStack />} />
         </Route>
         <Route path="*" element={<Navigate to="/admin/projects" replace />} />
       </Routes>

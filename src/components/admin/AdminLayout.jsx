@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { AdminToastContext, useAdminAuth } from './adminContexts'
 
+const SIDEBAR_STORAGE_KEY = 'izzul-cms-sidebar-collapsed'
+
 const NAV_GROUPS = [
   {
-    label: 'Content',
+    label: 'Work',
     items: [
       {
         to: '/admin/projects',
@@ -27,7 +29,7 @@ const NAV_GROUPS = [
       },
       {
         to: '/admin/technologies',
-        label: 'Technologies',
+        label: 'Project Tools',
         icon: (
           <svg
             aria-hidden="true"
@@ -47,16 +49,114 @@ const NAV_GROUPS = [
       },
     ],
   },
+  {
+    label: 'About Page',
+    items: [
+      {
+        to: '/admin/about/experience',
+        label: 'Work Experience',
+        icon: (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-4 w-4 shrink-0"
+          >
+            <path d="M8 21h8M12 17v4M4 5h16a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1Z" />
+          </svg>
+        ),
+      },
+      {
+        to: '/admin/about/education',
+        label: 'Education',
+        icon: (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-4 w-4 shrink-0"
+          >
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+            <path d="M6 12v5c3 3 9 3 12 0v-5" />
+          </svg>
+        ),
+      },
+      {
+        to: '/admin/about/awards',
+        label: 'Awards',
+        icon: (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-4 w-4 shrink-0"
+          >
+            <circle cx="12" cy="8" r="6" />
+            <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+          </svg>
+        ),
+      },
+      {
+        to: '/admin/about/tech-stack',
+        label: 'Tech Stack',
+        icon: (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-4 w-4 shrink-0"
+          >
+            <polyline points="16 18 22 12 16 6" />
+            <polyline points="8 6 2 12 8 18" />
+          </svg>
+        ),
+      },
+    ],
+  },
 ]
 
 const EXTERNAL_LINKS = [
-  { to: '/work', label: 'Live Work' },
-  { to: '/', label: 'Portfolio Home' },
+  { to: '/work', label: 'Live Work', short: 'W' },
+  { to: '/about', label: 'Live About', short: 'A' },
+  { to: '/', label: 'Portfolio Home', short: 'H' },
 ]
 
-function SidebarContent({ user, signingOut, onSignOut, onNavigate }) {
+function getInitialCollapsed() {
+  try {
+    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+function SidebarContent({
+  user,
+  signingOut,
+  onSignOut,
+  onNavigate,
+  collapsed = false,
+  onToggleCollapse,
+}) {
   const navItemClass = ({ isActive }) =>
-    `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+    `flex items-center rounded-xl text-sm font-medium transition-colors ${
+      collapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2.5'
+    } ${
       isActive
         ? 'bg-ink text-white shadow-xs'
         : 'text-ink/70 hover:bg-surface hover:text-ink'
@@ -64,42 +164,90 @@ function SidebarContent({ user, signingOut, onSignOut, onNavigate }) {
 
   return (
     <div className="flex h-full flex-col">
-      {/* Brand */}
-      <div className="flex items-center justify-between gap-2 border-b border-black/[0.06] px-4 py-4">
+      {/* Brand + Desktop Collapse Toggle */}
+      <div
+        className={`flex items-center border-b border-black/[0.06] py-4 ${
+          collapsed ? 'flex-col gap-2.5 px-2' : 'justify-between gap-2 px-4'
+        }`}
+      >
         <Link
           to="/admin/projects"
           onClick={onNavigate}
+          title={collapsed ? 'Studio CMS' : undefined}
           className="flex min-w-0 items-center gap-3"
         >
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-ink text-xs font-bold text-white shadow-xs">
             IZ
           </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold tracking-tight text-ink">
-              Studio CMS
-            </p>
-            <p className="truncate text-[11px] text-muted">izzul-story-site</p>
-          </div>
+          {!collapsed && (
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold tracking-tight text-ink">
+                Studio CMS
+              </p>
+              <p className="truncate text-[11px] text-muted">izzul-story-site</p>
+            </div>
+          )}
         </Link>
+
+        {onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            title={collapsed ? 'Expand sidebar (Ctrl+B)' : 'Collapse sidebar (Ctrl+B)'}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-black/[0.07] bg-paper text-muted transition hover:border-black/15 hover:bg-surface hover:text-ink"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-4 w-4"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="2.5" />
+              <line x1="9" y1="3" x2="9" y2="21" />
+              {collapsed ? (
+                <path d="m14 9 3 3-3 3" />
+              ) : (
+                <path d="m16 9-3 3 3 3" />
+              )}
+            </svg>
+          </button>
+        )}
       </div>
 
       {/* Navigation groups */}
-      <nav aria-label="CMS navigation" className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
-        {NAV_GROUPS.map((group) => (
+      <nav
+        aria-label="CMS navigation"
+        className={`flex-1 overflow-y-auto py-4 ${
+          collapsed ? 'space-y-4 px-2' : 'space-y-6 px-3'
+        }`}
+      >
+        {NAV_GROUPS.map((group, groupIdx) => (
           <div key={group.label}>
-            <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-              {group.label}
-            </p>
+            {collapsed ? (
+              groupIdx > 0 && <div className="mx-2 mb-3 border-t border-black/[0.06]" />
+            ) : (
+              <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+                {group.label}
+              </p>
+            )}
             <div className="space-y-1">
               {group.items.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
                   onClick={onNavigate}
+                  title={collapsed ? item.label : undefined}
+                  aria-label={collapsed ? item.label : undefined}
                   className={navItemClass}
                 >
                   {item.icon}
-                  <span className="truncate">{item.label}</span>
+                  {!collapsed && <span className="truncate">{item.label}</span>}
                 </NavLink>
               ))}
             </div>
@@ -107,9 +255,13 @@ function SidebarContent({ user, signingOut, onSignOut, onNavigate }) {
         ))}
 
         <div>
-          <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-            Site
-          </p>
+          {collapsed ? (
+            <div className="mx-2 mb-3 border-t border-black/[0.06]" />
+          ) : (
+            <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+              Site
+            </p>
+          )}
           <div className="space-y-1">
             {EXTERNAL_LINKS.map((link) => (
               <Link
@@ -118,12 +270,22 @@ function SidebarContent({ user, signingOut, onSignOut, onNavigate }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={onNavigate}
-                className="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-ink/65 transition-colors hover:bg-surface hover:text-ink"
+                title={collapsed ? `${link.label} ↗` : undefined}
+                aria-label={collapsed ? link.label : undefined}
+                className={`flex items-center rounded-xl text-sm font-medium text-ink/65 transition-colors hover:bg-surface hover:text-ink ${
+                  collapsed ? 'justify-center px-2 py-2' : 'justify-between px-3 py-2'
+                }`}
               >
-                <span className="truncate">{link.label}</span>
-                <span aria-hidden="true" className="text-xs text-muted">
-                  &#8599;
-                </span>
+                {collapsed ? (
+                  <span className="text-xs font-semibold">{link.short}&#8599;</span>
+                ) : (
+                  <>
+                    <span className="truncate">{link.label}</span>
+                    <span aria-hidden="true" className="text-xs text-muted">
+                      &#8599;
+                    </span>
+                  </>
+                )}
               </Link>
             ))}
           </div>
@@ -131,23 +293,49 @@ function SidebarContent({ user, signingOut, onSignOut, onNavigate }) {
       </nav>
 
       {/* Account footer */}
-      <div className="border-t border-black/[0.06] p-3">
-        <div className="rounded-2xl bg-surface/75 p-3">
-          {user?.email && (
-            <p className="truncate text-xs font-medium text-ink" title={user.email}>
-              {user.email}
-            </p>
-          )}
-          <p className="mt-0.5 text-[11px] text-muted">Admin session</p>
+      <div className={`border-t border-black/[0.06] ${collapsed ? 'p-2' : 'p-3'}`}>
+        {collapsed ? (
           <button
             type="button"
             onClick={onSignOut}
             disabled={signingOut}
-            className="mt-2.5 w-full cursor-pointer rounded-xl border border-black/[0.08] bg-paper px-3 py-1.5 text-xs font-semibold text-ink/80 transition hover:border-black/15 hover:text-ink disabled:opacity-50"
+            title={`Sign out${user?.email ? ` (${user.email})` : ''}`}
+            aria-label="Sign out"
+            className="flex w-full cursor-pointer items-center justify-center rounded-xl border border-black/[0.08] bg-surface/75 py-2.5 text-ink/75 transition hover:border-black/15 hover:bg-surface hover:text-ink disabled:opacity-50"
           >
-            {signingOut ? 'Signing out...' : 'Sign out'}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-4 w-4"
+            >
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
           </button>
-        </div>
+        ) : (
+          <div className="rounded-2xl bg-surface/75 p-3">
+            {user?.email && (
+              <p className="truncate text-xs font-medium text-ink" title={user.email}>
+                {user.email}
+              </p>
+            )}
+            <p className="mt-0.5 text-[11px] text-muted">Admin session</p>
+            <button
+              type="button"
+              onClick={onSignOut}
+              disabled={signingOut}
+              className="mt-2.5 w-full cursor-pointer rounded-xl border border-black/[0.08] bg-paper px-3 py-1.5 text-xs font-semibold text-ink/80 transition hover:border-black/15 hover:text-ink disabled:opacity-50"
+            >
+              {signingOut ? 'Signing out...' : 'Sign out'}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -158,8 +346,21 @@ export default function AdminLayout() {
   const navigate = useNavigate()
   const [signingOut, setSigningOut] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(getInitialCollapsed)
   const [toasts, setToasts] = useState([])
   const toastTimers = useRef(new Map())
+
+  const toggleSidebar = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next))
+      } catch {
+        // Ignore storage write errors
+      }
+      return next
+    })
+  }, [])
 
   // Disable public scroll-snap behavior while editing inside CMS
   useEffect(() => {
@@ -171,15 +372,19 @@ export default function AdminLayout() {
     }
   }, [])
 
-  // Close mobile drawer on Escape
+  // Keyboard shortcut: Ctrl+B / Cmd+B toggles desktop sidebar
   useEffect(() => {
-    if (!mobileMenuOpen) return
     const handleKey = (event) => {
-      if (event.key === 'Escape') setMobileMenuOpen(false)
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'b') {
+        event.preventDefault()
+        toggleSidebar()
+      } else if (event.key === 'Escape' && mobileMenuOpen) {
+        setMobileMenuOpen(false)
+      }
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [mobileMenuOpen])
+  }, [mobileMenuOpen, toggleSidebar])
 
   useEffect(() => {
     const timers = toastTimers.current
@@ -222,12 +427,18 @@ export default function AdminLayout() {
   return (
     <AdminToastContext.Provider value={{ pushToast }}>
       <div className="flex min-h-screen bg-surface/60 text-ink selection:bg-accent/15 selection:text-accent">
-        {/* Desktop persistent sidebar */}
-        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-black/[0.06] bg-paper lg:block">
+        {/* Desktop collapsible sidebar */}
+        <aside
+          className={`sticky top-0 hidden h-screen shrink-0 border-r border-black/[0.06] bg-paper transition-[width] duration-200 ease-out lg:block ${
+            sidebarCollapsed ? 'w-[72px]' : 'w-64'
+          }`}
+        >
           <SidebarContent
             user={user}
             signingOut={signingOut}
             onSignOut={handleSignOut}
+            collapsed={sidebarCollapsed}
+            onToggleCollapse={toggleSidebar}
           />
         </aside>
 

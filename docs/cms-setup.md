@@ -4,9 +4,10 @@ The built-in CMS manages **Projects** (`/work`, `/work/:slug`) and **Technologie
 
 ## One-time Supabase Setup
 
-1. **Run the SQL migration**
+1. **Run the SQL migrations**
    - Open your Supabase Dashboard → **SQL Editor**.
-   - Paste and run [cms-setup.sql](sql/cms-setup.sql).
+   - Paste and run [cms-setup.sql](sql/cms-setup.sql) (Projects, Technologies & Storage).
+   - Paste and run [about-cms-setup.sql](sql/about-cms-setup.sql) (Work Experience, Education, Awards & Tech Stack for `/about`, with initial seed data).
    - *(Optional)* To lock admin writes to your exact email address, edit the `is_cms_admin()` function in the script before running it.
 
 2. **Create your admin account & lock down sign-ups**
@@ -16,6 +17,8 @@ The built-in CMS manages **Projects** (`/work`, `/work/:slug`) and **Technologie
 3. **Open the CMS**
    - Navigate to `/admin` in your app and sign in with the credentials you just created.
 
-## Storage Bucket & Gallery
+## Storage Bucket, Gallery & Multi-Language
 
-Uploaded project images are stored in the public `portfolio-media` bucket under `projects/`. Max file size is **5 MB** per image (`JPG`, `PNG`, `WebP`, `GIF`, `AVIF`). Each project supports multiple gallery images (stored in `projects.gallery_images`, with the first image automatically synced to `projects.cover_image`) and displays an auto-slider on `/work` and `/work/:slug`. You can also add external image URLs directly in the editor.
+Uploaded project images are stored in the public `portfolio-media` bucket under `projects/`. Max file size is **5 MB** per image (`JPG`, `PNG`, `WebP`, `GIF`, `AVIF`). Each project supports multiple gallery images (stored in `projects.gallery_images`, with the first image automatically synced to `projects.cover_image`) and displays an auto-slider on `/work` and `/work/:slug`.
+
+Project content also supports **English (default)** and **Bahasa Indonesia** via `projects.translations` (`{"id": {...}}`). Empty Indonesian fields automatically fall back to the English default.

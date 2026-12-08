@@ -6,6 +6,8 @@ import ProjectImageSlider from '../components/ProjectImageSlider'
 import './Work.css'
 import { getAllProjects } from '../lib/queries'
 import { getProjectImages } from '../lib/projectMedia'
+import { localizeProject } from '../lib/i18n'
+import { useLanguage } from '../components/languageContext'
 
 const MotionLink = motion.create(Link)
 
@@ -22,14 +24,15 @@ function externalUrl(value) {
   } catch { return null }
 }
 
-function ProjectCard({ project, index }) {
+function ProjectCard({ project, index, lang, t }) {
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const reduceMotion = useReducedMotion()
-  const images = getProjectImages(project)
-  const liveUrl = externalUrl(project.project_url)
-  const githubUrl = externalUrl(project.github_url)
-  const primaryUrl = project.slug ? `/work/${encodeURIComponent(project.slug)}` : null
+  const localized = localizeProject(project, lang)
+  const images = getProjectImages(localized)
+  const liveUrl = externalUrl(localized.project_url)
+  const githubUrl = externalUrl(localized.github_url)
+  const primaryUrl = localized.slug ? `/work/${encodeURIComponent(localized.slug)}` : null
   const active = hovered || focused
   const animatedArrow = (
     <motion.span
@@ -57,41 +60,42 @@ function ProjectCard({ project, index }) {
     >
       <div className="work-card-header">
         <div className="min-w-0">
-          <h2 className="text-2xl font-semibold leading-tight tracking-tight md:text-[28px]">{project.title}</h2>
-          {project.summary && <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink/60 md:text-lg">{project.summary}</p>}
+          <h2 className="text-2xl font-semibold leading-tight tracking-tight md:text-[28px]">{localized.title}</h2>
+          {localized.summary && <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink/60 md:text-lg">{localized.summary}</p>}
         </div>
         {primaryUrl ? <MotionLink
           to={primaryUrl}
-          aria-label={`Read about ${project.title}`}
+          aria-label={`${t.work.readAbout} ${localized.title}`}
           whileHover={reduceMotion ? undefined : { scale: 1.06 }}
           whileTap={reduceMotion ? undefined : { scale: 0.94 }}
           transition={{ type: 'spring', stiffness: 350, damping: 24 }}
           className={`work-card-arrow ${focusStyle}`}
-        >{animatedArrow}</MotionLink> : <span className="work-card-arrow" role="link" aria-disabled="true" aria-label="Project link not available" title="Project link not available">{animatedArrow}</span>}
+        >{animatedArrow}</MotionLink> : <span className="work-card-arrow" role="link" aria-disabled="true" aria-label={t.work.linkUnavailable} title={t.work.linkUnavailable}>{animatedArrow}</span>}
       </div>
       <motion.div
         className="work-preview"
       >
         <ProjectImageSlider
           images={images}
-          title={project.title}
+          title={localized.title}
           variant="card"
           eager={index < 2}
           intervalMs={4200 + (index % 3) * 700}
           emptyFallback={
             <div className="work-preview-empty">
               <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="8" y="12" width="48" height="40" rx="6" /><path d="M8 23h48M15 18h2m4 0h2M18 43l10-10 8 7 6-5 6 8" /></svg>
-              <span className="text-xs text-muted">Preview coming soon</span>
+              <span className="text-xs text-muted">{t.work.previewComingSoon}</span>
             </div>
           }
         />
-        {liveUrl && githubUrl && <a href={githubUrl} target="_blank" rel="noopener noreferrer" className={`work-source z-10 ${focusStyle}`} aria-label={`${project.title} source code (opens in a new tab)`}>Source code</a>}
+        {liveUrl && githubUrl && <a href={githubUrl} target="_blank" rel="noopener noreferrer" className={`work-source z-10 ${focusStyle}`} aria-label={`${localized.title} ${t.work.sourceCode}`}>{t.work.sourceCode}</a>}
       </motion.div>
     </motion.article>
   )
 }
 
 export default function Work() {
+  const { lang, t } = useLanguage()
   const [projects, setProjects] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -123,17 +127,17 @@ export default function Work() {
     <div className="min-h-screen bg-paper text-ink selection:bg-accent/15 selection:text-accent">
       <NavBar />
       <main id="main-content">
-        <h1 className="sr-only">Selected work by Izzul</h1>
+        <h1 className="sr-only">{t.work.srTitle}</h1>
         <section id="projects" aria-label="Portfolio projects" className="work-gallery">
           <div className="work-gallery-inner">
-            <p className="work-hint"><Arrow /> Explore the work...</p>
+            <p className="work-hint"><Arrow /> {t.work.hint}</p>
             <div aria-live="polite" aria-busy={loading}>
               {loading ? <>
-                <p className="sr-only">Loading projects…</p>
+                <p className="sr-only">{t.work.loadingSr}</p>
                 <div aria-hidden="true" className="work-grid">{[0, 1].map((item) => <div key={item} className="animate-pulse overflow-hidden rounded-[2rem] border border-black/[0.04] bg-surface motion-reduce:animate-none"><div className="h-28 border-b border-black/5" /><div className="aspect-[6/5] bg-ink/[0.03]" /><div className="space-y-4 p-5"><div className="h-5 w-1/2 rounded bg-black/5" /><div className="h-3 w-3/4 rounded bg-black/5" /></div></div>)}</div>
-              </> : error ? <div className="rounded-[2rem] border border-black/[0.04] bg-surface px-6 py-12 text-center"><h3 className="text-xl font-semibold">The work couldn’t load.</h3><p className="mt-3 text-sm text-ink/65">Please try again in a moment.</p><button type="button" onClick={() => { setLoading(true); setError(false); setAttempt((value) => value + 1) }} className={`mt-6 min-h-11 cursor-pointer rounded-full bg-accent px-6 text-sm font-medium text-white ${focusStyle}`}>Try again</button></div>
-                : projects.length === 0 ? <div className="rounded-[2rem] border border-black/[0.04] bg-surface px-6 py-12 text-center"><p className="text-xs font-semibold uppercase tracking-widest text-accent">A little more soon</p><h3 className="mt-4 text-2xl font-semibold tracking-tight">Good work takes shape.</h3><p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-ink/65">Projects will appear here as they’re published. In the meantime, explore the stories behind my journey.</p><Link to="/stories" className={`mt-6 inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-accent ${focusStyle}`}>Explore stories <Arrow /></Link></div>
-                  : <div className="work-grid">{orderedProjects.map((project, index) => <ProjectCard key={project.id} project={project} index={index} />)}</div>}
+              </> : error ? <div className="rounded-[2rem] border border-black/[0.04] bg-surface px-6 py-12 text-center"><h3 className="text-xl font-semibold">{t.work.loadErrorTitle}</h3><p className="mt-3 text-sm text-ink/65">{t.work.loadErrorDesc}</p><button type="button" onClick={() => { setLoading(true); setError(false); setAttempt((value) => value + 1) }} className={`mt-6 min-h-11 cursor-pointer rounded-full bg-accent px-6 text-sm font-medium text-white ${focusStyle}`}>{t.common.tryAgain}</button></div>
+                : projects.length === 0 ? <div className="rounded-[2rem] border border-black/[0.04] bg-surface px-6 py-12 text-center"><p className="text-xs font-semibold uppercase tracking-widest text-accent">{t.work.emptyEyebrow}</p><h3 className="mt-4 text-2xl font-semibold tracking-tight">{t.work.emptyTitle}</h3><p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-ink/65">{t.work.emptyDesc}</p><Link to="/stories" className={`mt-6 inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-accent ${focusStyle}`}>{t.work.exploreStories} <Arrow /></Link></div>
+                  : <div className="work-grid">{orderedProjects.map((project, index) => <ProjectCard key={project.id} project={project} index={index} lang={lang} t={t} />)}</div>}
             </div>
           </div>
         </section>

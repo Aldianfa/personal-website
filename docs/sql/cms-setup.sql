@@ -3,15 +3,17 @@
 -- Run once in the Supabase SQL Editor. Safe to re-run (idempotent).
 -- ============================================================================
 
--- 1. Ensure project detail & gallery fields exist (safe if already applied)
+-- 1. Ensure project detail, gallery & translation fields exist (safe if already applied)
 alter table public.projects
   add column if not exists role text,
   add column if not exists context text,
-  add column if not exists gallery_images jsonb not null default '[]'::jsonb;
+  add column if not exists gallery_images jsonb not null default '[]'::jsonb,
+  add column if not exists translations jsonb not null default '{}'::jsonb;
 
 comment on column public.projects.role is 'Personal role and responsibilities for the project.';
 comment on column public.projects.context is 'Project background, audience, and problem being addressed.';
-comment on column public.projects.gallery_images is 'Ordered array of project gallery images: [{"url": "...", "caption": "..."}]. First image stays synced with cover_image.';
+comment on column public.projects.gallery_images is 'Ordered array of project gallery images: [{"url": "...", "caption": "...", "caption_id": "..."}]. First image stays synced with cover_image.';
+comment on column public.projects.translations is 'Optional localized fields per language code, e.g. {"id": {"title": "...", "summary": "...", "role": "...", "context": "...", "description": "..."}}.';
 
 -- Backfill gallery_images from cover_image for existing rows that have no gallery yet
 update public.projects

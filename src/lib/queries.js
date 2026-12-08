@@ -208,3 +208,34 @@ export async function getAllProjects({ throwOnError = false } = {}) {
 
   return data
 }
+
+async function fetchPublishedAboutTable(table) {
+  const { data, error } = await supabase
+    .from(table)
+    .select('*')
+    .eq('is_published', true)
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: true })
+
+  if (error) {
+    // Table may not be migrated yet — gracefully return null so fallback content renders
+    return null
+  }
+  return data || []
+}
+
+export async function getAboutData() {
+  const [experiences, education, awards, techStack] = await Promise.all([
+    fetchPublishedAboutTable('about_experiences'),
+    fetchPublishedAboutTable('about_education'),
+    fetchPublishedAboutTable('about_awards'),
+    fetchPublishedAboutTable('about_tech_stack'),
+  ])
+
+  return {
+    experiences,
+    education,
+    awards,
+    techStack,
+  }
+}

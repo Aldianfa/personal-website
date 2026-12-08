@@ -2,211 +2,40 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence, MotionConfig, useReducedMotion } from 'framer-motion'
 import NavBar from '../components/NavBar'
+import { useLanguage } from '../components/languageContext'
+import { getAboutData } from '../lib/queries'
+import {
+  localizeAward,
+  localizeEducation,
+  localizeExperience,
+  localizeTechStackItem,
+} from '../lib/i18n'
+import { AwardIcon, TechStackIcon } from '../lib/aboutIcons'
+import { getAccentClasses } from '../lib/aboutPresets'
 
-const WORK_EXPERIENCES = [
-  {
-    id: 'medicare',
-    company: 'Medicare Health Systems',
-    role: 'Full-Stack Developer / Backend Specialist',
-    period: '2024 — Present',
-    description:
-      'Leading the architecture and development of clinical backend monolith systems, electronic medical records (EMR), and pharmacy inventory workflows.',
-    achievements: [
-      'Developed 12+ modular clinical micro-features connecting doctors, pharmacy inventory, and lab results.',
-      'Refactored relational queries & indexes, improving database response times across high-traffic clinical hours.',
-      'Designed frictionless TALL-stack admin workflows with Filament reducing clinic staff administrative processing time.',
-    ],
-    skills: ['Laravel', 'Filament', 'PHP', 'PostgreSQL', 'Livewire', 'REST APIs'],
-  },
-  {
-    id: 'independent',
-    company: 'Independent Software & Web Projects',
-    role: 'Full-Stack Developer',
-    period: '2023 — 2024',
-    description:
-      'Engineered modern reactive client web applications, database schema migrations, and real-time backend integrations.',
-    achievements: [
-      'Built fast modern web applications with React, Vite, and Tailwind CSS with sub-second page loads.',
-      'Implemented real-time database synchronizations and row-level security with Supabase.',
-      'Constructed animated interactive storytelling portfolios and client admin dashboards.',
-    ],
-    skills: ['React', 'Tailwind CSS', 'Vite', 'Supabase', 'Framer Motion'],
-  },
-  {
-    id: 'research',
-    company: 'Clinical Systems Research',
-    role: 'Software Engineer',
-    period: '2022 — 2023',
-    description:
-      'Researched healthcare data compliance, database optimization, and high-reliability API architectures for medical workflows.',
-    achievements: [
-      'Analyzed electronic health record data pipelines to improve security and audit trail logging.',
-      'Designed database schemas tailored for relational integrity across multi-tenant medical clinics.',
-    ],
-    skills: ['Database Design', 'MySQL', 'PHP', 'Architecture'],
-  },
+const FALLBACK_AWARD_META = [
+  { accent_color: 'amber', icon_type: 'medal' },
+  { accent_color: 'emerald', icon_type: 'trophy' },
+  { accent_color: 'blue', icon_type: 'star' },
 ]
 
-const EDUCATION_DATA = [
-  {
-    institution: 'Universitas / Academic Institution',
-    degree: 'Bachelor of Computer Science / Informatics',
-    period: '2020 — 2024',
-    location: 'Indonesia',
-    description:
-      'Specialized in Software Engineering, Enterprise Architecture, Database Normalization, and Scalable Web Technologies.',
-    modules: [
-      'Relational Database Systems',
-      'Software Architecture',
-      'Data Structures & Algorithms',
-      'Web Engineering',
-      'Clinical Information Systems',
-    ],
-  },
+const FALLBACK_TECH_STACK = [
+  { id: 'laravel', name: 'Laravel', category: 'Backend Framework', icon_key: 'laravel', accent_color: 'red' },
+  { id: 'php', name: 'PHP', category: 'Backend Core', icon_key: 'php', accent_color: 'indigo' },
+  { id: 'filament', name: 'Filament', category: 'Admin Panel & TALL', icon_key: 'filament', accent_color: 'amber' },
+  { id: 'react', name: 'React', category: 'Frontend Ecosystem', icon_key: 'react', accent_color: 'cyan' },
+  { id: 'tailwind', name: 'Tailwind', category: 'Design Systems', icon_key: 'tailwind', accent_color: 'sky' },
+  { id: 'postgres', name: 'PostgreSQL', category: 'Database & Schemas', icon_key: 'postgres', accent_color: 'slate' },
+  { id: 'docker', name: 'Docker', category: 'Containers & DevOps', icon_key: 'docker', accent_color: 'blue' },
+  { id: 'ai', name: 'AI Agents', category: 'Automation & Workflows', icon_key: 'ai', accent_color: 'purple' },
 ]
 
-const AWARDS_DATA = [
-  {
-    title: 'Outstanding Project Award',
-    issuer: 'University / Tech Showcase',
-    period: '2024',
-    category: 'Innovation',
-    description:
-      'Awarded for engineering an integrated electronic health record and pharmacy stock management system with real-time analytics.',
-    iconBg: 'bg-amber-500/10 text-amber-600',
-    icon: (
-      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="8" r="6" />
-        <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
-      </svg>
-    ),
-  },
-  {
-    title: 'Academic Excellence & Dean’s List',
-    issuer: 'Faculty of Computer Science',
-    period: '2022 — 2024',
-    category: 'Academic Honor',
-    description:
-      'Recognized for exceptional academic performance and top percentile grades in Software Engineering and Database Systems.',
-    iconBg: 'bg-emerald-500/10 text-emerald-600',
-    icon: (
-      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-        <path d="M4 22h16" />
-        <path d="M10 14.66V17c0 .55-.45 1-1 1H7" />
-        <path d="M14 14.66V17c0 .55.45 1 1 1h2" />
-        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-      </svg>
-    ),
-  },
-  {
-    title: 'HealthTech Hackathon Finalist',
-    issuer: 'Regional Health Innovation Hub',
-    period: '2023',
-    category: 'Competition',
-    description:
-      'Built a prototype for clinical triage automation and medicine dispatch optimization within 48 hours using Laravel & Livewire.',
-    iconBg: 'bg-blue-500/10 text-blue-600',
-    icon: (
-      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-      </svg>
-    ),
-  },
-]
-
-const TECH_STACK_ITEMS = [
-  {
-    name: 'Laravel',
-    category: 'Backend Framework',
-    bg: 'bg-[#FF2D20]/10 text-[#FF2D20]',
-    icon: (
-      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
-        <path d="m3.608 6.77 7.022-4.045a2.744 2.744 0 0 1 2.74 0l7.022 4.045a2.735 2.735 0 0 1 1.368 2.37v8.09a2.735 2.735 0 0 1-1.368 2.37l-7.022 4.045a2.744 2.744 0 0 1-2.74 0l-7.022-4.045A2.735 2.735 0 0 1 2.24 17.23V9.14a2.735 2.735 0 0 1 1.368-2.37Zm7.666 4.417-6.03-3.472v6.945l6.03 3.473v-6.946Zm1.452 0v6.946l6.03-3.473V7.715l-6.03 3.472Zm-.726-1.258 6.03-3.472-6.03-3.472-6.03 3.472 6.03 3.472Z" />
-      </svg>
-    ),
-  },
-  {
-    name: 'PHP',
-    category: 'Backend Core',
-    bg: 'bg-[#777BB4]/10 text-[#777BB4]',
-    icon: (
-      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1.8 13.5h-1.5l1.2-5.4h2.4c1.2 0 1.9.6 1.7 1.8-.2 1.4-1.3 2.1-2.5 2.1h-1l-.3 1.5zm6 0h-1.5l1.2-5.4h2.4c1.2 0 1.9.6 1.7 1.8-.2 1.4-1.3 2.1-2.5 2.1h-1l-.3 1.5z" />
-      </svg>
-    ),
-  },
-  {
-    name: 'Filament',
-    category: 'Admin Panel & TALL',
-    bg: 'bg-[#F59E0B]/10 text-[#F59E0B]',
-    icon: (
-      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M13 10V3L4 14h7v7l9-11h-7z" />
-      </svg>
-    ),
-  },
-  {
-    name: 'React',
-    category: 'Frontend Ecosystem',
-    bg: 'bg-[#00D8FF]/10 text-[#00A3C4]',
-    icon: (
-      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm0-7C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2Zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8Z" />
-      </svg>
-    ),
-  },
-  {
-    name: 'Tailwind',
-    category: 'Design Systems',
-    bg: 'bg-[#38BDF8]/10 text-[#0284C7]',
-    icon: (
-      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12.001 4.8c-3.2 0-5.2 1.6-6 4.8 1.2-1.6 2.6-2.2 4.2-1.8.913.228 1.565.89 2.288 1.624C13.666 10.618 15.027 12 18.001 12c3.2 0 5.2-1.6 6-4.8-1.2 1.6-2.6 2.2-4.2 1.8-.913-.228-1.565-.89-2.288-1.624C16.337 6.182 14.976 4.8 12.001 4.8zm-6 7.2c-3.2 0-5.2 1.6-6 4.8 1.2-1.6 2.6-2.2 4.2-1.8.913.228 1.565.89 2.288 1.624 1.177 1.194 2.538 2.576 5.512 2.576 3.2 0 5.2-1.6 6-4.8-1.2 1.6-2.6 2.2-4.2 1.8-.913-.228-1.565-.89-2.288-1.624C10.337 13.382 8.976 12 6.001 12z" />
-      </svg>
-    ),
-  },
-  {
-    name: 'PostgreSQL',
-    category: 'Database & Schemas',
-    bg: 'bg-[#336791]/10 text-[#336791]',
-    icon: (
-      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <ellipse cx="12" cy="5" rx="9" ry="3" />
-        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
-        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
-      </svg>
-    ),
-  },
-  {
-    name: 'Docker',
-    category: 'Containers & DevOps',
-    bg: 'bg-[#2496ED]/10 text-[#2496ED]',
-    icon: (
-      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M13.983 11.078h2.119a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.119a.185.185 0 00-.185.185v1.888c0 .102.083.185.185.185m-2.954-5.43h2.118a.186.186 0 00.186-.186V3.574a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.186.185.186m0 2.716h2.118a.187.187 0 00.186-.186V6.29a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.186.185.186m-2.93 2.714h2.119a.186.186 0 00.185-.185V9.006a.185.185 0 00-.185-.186H8.1a.185.185 0 00-.186.185v1.888c0 .102.083.185.186.185m0-2.714h2.119a.187.187 0 00.185-.186V6.29a.185.185 0 00-.185-.185H8.1a.185.185 0 00-.186.185v1.888c0 .102.083.186.186.186" />
-      </svg>
-    ),
-  },
-  {
-    name: 'AI Agents',
-    category: 'Automation & Workflows',
-    bg: 'bg-[#8B5CF6]/10 text-[#8B5CF6]',
-    icon: (
-      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
-      </svg>
-    ),
-  },
-]
-
-const SECTIONS = [
-  { id: 'about', label: 'About & Bio', eyebrow: 'The person behind the code', summary: 'Building thoughtful software for real-world healthcare.', meta: 'Philosophy & approach', size: 'sm:col-span-2', icon: '\u2733' },
-  { id: 'work', label: 'Work Experience', eyebrow: 'My journey', summary: 'From independent projects to connected clinical systems.', meta: '3 roles / 2022 - Present', size: 'sm:row-span-2', icon: '\u2197' },
-  { id: 'education', label: 'Education', eyebrow: 'Foundations', summary: 'Computer Science & Informatics', meta: '2020 - 2024', size: '', icon: '\u2318' },
-  { id: 'awards', label: 'Awards', eyebrow: 'Milestones', summary: 'Recognition for engineering and innovation.', meta: '3 recognitions', size: '', icon: '\u2727' },
-  { id: 'stack', label: 'Tech Stack', eyebrow: 'Tools I work with', summary: 'From backend architecture to expressive interfaces.', meta: '8 technologies', size: 'sm:col-span-2', icon: '\u2301' },
+const SECTION_LAYOUT = [
+  { id: 'about', size: 'sm:col-span-2', icon: '\u2733' },
+  { id: 'work', size: 'sm:row-span-2', icon: '\u2197' },
+  { id: 'education', size: '', icon: '\u2318' },
+  { id: 'awards', size: '', icon: '\u2727' },
+  { id: 'stack', size: 'sm:col-span-2', icon: '\u2301' },
 ]
 
 // Apple fluid spring transitions
@@ -224,6 +53,79 @@ const hoverSpring = {
 }
 
 function AboutBento() {
+  const { lang, t } = useLanguage()
+  const a = t.about
+  const [cmsAbout, setCmsAbout] = useState(null)
+
+  useEffect(() => {
+    let active = true
+    getAboutData()
+      .then((data) => {
+        if (active) setCmsAbout(data)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const WORK_EXPERIENCES =
+    Array.isArray(cmsAbout?.experiences) && cmsAbout.experiences.length > 0
+      ? cmsAbout.experiences.map((item) => localizeExperience(item, lang))
+      : a.experiences
+
+  const EDUCATION_DATA =
+    Array.isArray(cmsAbout?.education) && cmsAbout.education.length > 0
+      ? cmsAbout.education.map((item) => localizeEducation(item, lang))
+      : a.education
+
+  const AWARDS_DATA = (
+    Array.isArray(cmsAbout?.awards) && cmsAbout.awards.length > 0
+      ? cmsAbout.awards.map((item) => localizeAward(item, lang))
+      : a.awards.map((award, idx) => ({
+          ...award,
+          ...FALLBACK_AWARD_META[idx % FALLBACK_AWARD_META.length],
+        }))
+  ).map((award) => ({
+    ...award,
+    iconBg: getAccentClasses(award.accent_color, 'amber'),
+    icon: <AwardIcon type={award.icon_type} />,
+  }))
+
+  const TECH_STACK_ITEMS = (
+    Array.isArray(cmsAbout?.techStack) && cmsAbout.techStack.length > 0
+      ? cmsAbout.techStack.map((item) => localizeTechStackItem(item, lang))
+      : FALLBACK_TECH_STACK
+  ).map((item) => ({
+    ...item,
+    bg: getAccentClasses(item.accent_color, 'blue'),
+    icon: (
+      <TechStackIcon
+        iconKey={item.icon_key}
+        iconUrl={item.icon_url}
+        name={item.name}
+      />
+    ),
+  }))
+
+  const SECTIONS = SECTION_LAYOUT.map((item) => {
+    const base = a.sections[item.id]
+    let meta = base.meta
+    if (item.id === 'work' && cmsAbout?.experiences?.length) {
+      meta = lang === 'id' ? `${WORK_EXPERIENCES.length} peran` : `${WORK_EXPERIENCES.length} roles`
+    } else if (item.id === 'awards' && cmsAbout?.awards?.length) {
+      meta =
+        lang === 'id'
+          ? `${AWARDS_DATA.length} penghargaan`
+          : `${AWARDS_DATA.length} recognitions`
+    } else if (item.id === 'stack' && cmsAbout?.techStack?.length) {
+      meta =
+        lang === 'id'
+          ? `${TECH_STACK_ITEMS.length} teknologi`
+          : `${TECH_STACK_ITEMS.length} technologies`
+    }
+    return { ...item, ...base, meta }
+  })
   const [activeSection, setActiveSection] = useState(null)
   const [hoveredSection, setHoveredSection] = useState(null)
   const [focusedSection, setFocusedSection] = useState(null)
@@ -257,7 +159,7 @@ function AboutBento() {
     setFocusedSection(null)
     setActiveSection(null)
   }
-  const [expandedWork, setExpandedWork] = useState({ medicare: true })
+  const [expandedWork, setExpandedWork] = useState({})
   const [copied, setCopied] = useState(false)
 
   const handleCopyEmail = (e) => {
@@ -267,10 +169,10 @@ function AboutBento() {
     setTimeout(() => setCopied(false), 2400)
   }
 
-  const toggleWork = (id) => {
+  const toggleWork = (id, defaultOpen = false) => {
     setExpandedWork((prev) => ({
       ...prev,
-      [id]: !prev[id],
+      [id]: !(prev[id] ?? defaultOpen),
     }))
   }
 
@@ -305,7 +207,7 @@ function AboutBento() {
                 {/* Top Badge */}
                 <div className="relative z-10 flex items-center justify-between p-5">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-md border border-white/20 shadow-sm">
-                    About Me
+                    {a.badge}
                   </span>
                   <span className="rounded-full bg-white/15 p-1.5 text-white backdrop-blur-md">
                     <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -318,11 +220,11 @@ function AboutBento() {
                 {/* Bottom Info directly on Photo */}
                 <div className="absolute bottom-0 left-0 right-0 z-10 p-5">
                   <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/70">
-                    Behind the scenes
+                    {a.behindTheScenes}
                   </p>
-                  <h3 className="mt-0.5 text-xl font-bold text-white">Who is Izzul?</h3>
+                  <h3 className="mt-0.5 text-xl font-bold text-white">{a.whoIsIzzul}</h3>
                   <p className="mt-1 text-xs leading-relaxed text-white/80 line-clamp-2">
-                    Building systems, learning through experiments, and sharing stories.
+                    {a.photoTagline}
                   </p>
                 </div>
               </motion.div>
@@ -338,27 +240,27 @@ function AboutBento() {
                 <div>
                   <h1 className="text-2xl font-bold tracking-tight text-ink">Izzul</h1>
                   <p className="mt-0.5 text-xs font-semibold text-accent">
-                    Full-Stack Developer @ Medicare
+                    {a.roleTagline}
                   </p>
 
                   {/* Key-Value Meta Rows */}
                   <div className="mt-6 space-y-2.5 border-t border-black/[0.06] pt-5 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="font-medium text-muted">Website</span>
+                      <span className="font-medium text-muted">{a.website}</span>
                       <a href="/" className="font-semibold text-ink hover:underline">
                         izzul.dev
                       </a>
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <span className="font-medium text-muted">Email</span>
+                      <span className="font-medium text-muted">{a.email}</span>
                       <button
                         onClick={handleCopyEmail}
                         className="font-semibold text-ink hover:text-accent transition-colors duration-200"
                       >
                         {copied ? (
                           <span className="text-emerald-600 font-bold animate-in fade-in duration-200">
-                            Copied! ✓
+                            {t.common.copied} ✓
                           </span>
                         ) : (
                           'hi@example.com'
@@ -367,13 +269,13 @@ function AboutBento() {
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <span className="font-medium text-muted">Location</span>
-                      <span className="font-semibold text-ink">Indonesia / Remote</span>
+                      <span className="font-medium text-muted">{a.location}</span>
+                      <span className="font-semibold text-ink">{a.locationValue}</span>
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <span className="font-medium text-muted">Focus</span>
-                      <span className="font-semibold text-ink">HealthTech & Backend</span>
+                      <span className="font-medium text-muted">{a.focus}</span>
+                      <span className="font-semibold text-ink">{a.focusValue}</span>
                     </div>
                   </div>
 
@@ -432,7 +334,7 @@ function AboutBento() {
                     download="CV-Izzul.pdf"
                     className="flex w-full items-center justify-center rounded-full bg-accent px-4 py-3 text-xs font-semibold text-white shadow-sm transition hover:bg-accent/85 hover:shadow-md"
                   >
-                    <span>Download Resume</span>
+                    <span>{a.downloadResume}</span>
 
                   </motion.a>
                 </div>
@@ -526,8 +428,8 @@ function AboutBento() {
                     <motion.button
                       ref={backButton}
                       type="button"
-                      aria-label="Back to overview"
-                      title="Back to overview"
+                      aria-label={a.backToOverview}
+                      title={a.backToOverview}
                       onClick={closeSection}
                       whileHover={reduceMotion ? undefined : { y: -2, scale: 1.03 }}
                       whileTap={reduceMotion ? undefined : { y: 0, scale: 0.96 }}
@@ -538,7 +440,7 @@ function AboutBento() {
                         <path d="M19 12H5m7 7-7-7 7-7" />
                       </svg>
                     </motion.button>
-                    <span className="text-[10px] font-semibold uppercase tracking-widest text-muted">Explore</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-widest text-muted">{a.explore}</span>
                   </div>
                   <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduceMotion ? 0 : 0.2, delay: reduceMotion ? 0 : 0.12 }}>
                     {/* TAB 1: ABOUT & BIO */}
@@ -551,34 +453,32 @@ function AboutBento() {
                         className="space-y-5"
                       >
                         <h2 className="text-xl font-bold tracking-tight text-ink">
-                          About the Developer
+                          {a.aboutTitle}
                         </h2>
 
                         <blockquote className="rounded-2xl border-l-2 border-ink/20 bg-white p-4.5 text-sm font-medium leading-relaxed text-ink shadow-xs">
-                          "Hai, I'm Izzul. I engineer scalable clinical software and intuitive digital systems that solve complex real-world operational challenges."
+                          {a.bioQuote}
                         </blockquote>
 
                         <p className="text-xs leading-relaxed text-muted md:text-sm">
-                          Specializing in backend monolith architectures with Laravel, Filament, and PostgreSQL,
-                          I focus on high-reliability healthcare systems, automated clinic workflows, and responsive
-                          user interfaces that reduce mental fatigue for operators.
+                          {a.bioParagraph}
                         </p>
 
                         <div className="grid grid-cols-2 gap-3 pt-1">
                           <div className="rounded-2xl bg-white p-4 shadow-xs border border-black/[0.04]">
                             <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                              Philosophy
+                              {a.philosophyLabel}
                             </p>
                             <p className="mt-1 text-xs font-semibold text-ink">
-                              Cognitive simplicity & relational data precision.
+                              {a.philosophyValue}
                             </p>
                           </div>
                           <div className="rounded-2xl bg-white p-4 shadow-xs border border-black/[0.04]">
                             <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                              Domain
+                              {a.domainLabel}
                             </p>
                             <p className="mt-1 text-xs font-semibold text-ink">
-                              Healthcare IT, EHR systems, and enterprise tools.
+                              {a.domainValue}
                             </p>
                           </div>
                         </div>
@@ -599,13 +499,13 @@ function AboutBento() {
                             <div>
                               <div className="flex items-center gap-1.5">
                                 <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
-                                  Story Logs
+                                  {a.storyLogsLabel}
                                 </span>
                                 <span className="text-ink/20">•</span>
-                                <span className="text-xs font-semibold text-accent">Chapters</span>
+                                <span className="text-xs font-semibold text-accent">{a.chaptersLabel}</span>
                               </div>
                               <p className="mt-0.5 text-xs font-medium text-ink">
-                                Read retrospective case studies & project decisions
+                                {a.storyLogsDesc}
                               </p>
                             </div>
                           </div>
@@ -630,13 +530,14 @@ function AboutBento() {
                         className="space-y-4"
                       >
                         <div className="flex items-center justify-between">
-                          <h2 className="text-xl font-bold tracking-tight text-ink">Work Experience</h2>
-                          <span className="text-[11px] font-medium text-muted">Click to expand details</span>
+                          <h2 className="text-xl font-bold tracking-tight text-ink">{a.workExpTitle}</h2>
+                          <span className="text-[11px] font-medium text-muted">{a.clickToExpand}</span>
                         </div>
 
                         <div className="space-y-3">
-                          {WORK_EXPERIENCES.map((work) => {
-                            const isExpanded = Boolean(expandedWork[work.id])
+                          {WORK_EXPERIENCES.map((work, workIdx) => {
+                            const defaultOpen = workIdx === 0
+                            const isExpanded = expandedWork[work.id] ?? defaultOpen
 
                             return (
                               <motion.div
@@ -654,10 +555,10 @@ function AboutBento() {
                                   onKeyDown={(event) => {
                                     if (event.key === 'Enter' || event.key === ' ') {
                                       event.preventDefault()
-                                      toggleWork(work.id)
+                                      toggleWork(work.id, defaultOpen)
                                     }
                                   }}
-                                  onClick={() => toggleWork(work.id)}
+                                  onClick={() => toggleWork(work.id, defaultOpen)}
                                   className="flex cursor-pointer flex-wrap items-start justify-between gap-3 rounded-lg select-none focus-visible:outline-2 focus-visible:outline-accent"
                                 >
                                   <div>
@@ -702,7 +603,7 @@ function AboutBento() {
                                     >
                                       <div className="mt-3.5 border-t border-black/[0.06] pt-3">
                                         <p className="text-[10px] font-bold uppercase tracking-wider text-muted">
-                                          Key Impact & Responsibilities
+                                          {a.keyImpact}
                                         </p>
                                         <ul className="mt-2 space-y-1.5">
                                           {work.achievements.map((item, i) => (
@@ -745,7 +646,7 @@ function AboutBento() {
                         className="space-y-5"
                       >
                         <h2 className="text-xl font-bold tracking-tight text-ink">
-                          Academic Background
+                          {a.academicTitle}
                         </h2>
 
                         <div className="space-y-4">
@@ -767,7 +668,7 @@ function AboutBento() {
 
                               <div className="mt-4 border-t border-black/[0.06] pt-3">
                                 <p className="text-[10px] font-bold uppercase tracking-wider text-muted">
-                                  Core Focus Areas
+                                  {a.coreFocusAreas}
                                 </p>
                                 <div className="mt-2 flex flex-wrap gap-1.5">
                                   {edu.modules.map((mod) => (
@@ -797,10 +698,10 @@ function AboutBento() {
                       >
                         <div className="flex items-center justify-between">
                           <h2 className="text-xl font-bold tracking-tight text-ink">
-                            Honors & Awards
+                            {a.awardsTitle}
                           </h2>
                           <span className="text-[11px] font-medium text-muted">
-                            {AWARDS_DATA.length} Recognitions
+                            {AWARDS_DATA.length} {a.recognitionsSuffix}
                           </span>
                         </div>
 
@@ -834,8 +735,8 @@ function AboutBento() {
                     )}
                     {activeSection === 'stack' && (
                       <div className="space-y-5">
-                        <h2 className="text-xl font-bold tracking-tight text-ink">Tech Stack</h2>
-                        <p className="text-sm leading-relaxed text-muted">The tools behind my clinical systems, web applications, and automated workflows.</p>
+                        <h2 className="text-xl font-bold tracking-tight text-ink">{a.techStackTitle}</h2>
+                        <p className="text-sm leading-relaxed text-muted">{a.techStackDesc}</p>
                         <div className="grid gap-3 sm:grid-cols-2">
                           {TECH_STACK_ITEMS.map((item) => (
                             <div key={item.name} className="flex items-center gap-3 rounded-2xl border border-black/[0.04] bg-white p-4">

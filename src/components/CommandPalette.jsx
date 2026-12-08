@@ -1,8 +1,11 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useLanguage } from './languageContext'
 
 export default function CommandPalette() {
+  const { toggleLang, t } = useLanguage()
+  const p = t.palette
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
@@ -16,9 +19,9 @@ export default function CommandPalette() {
     // Navigation
     {
       id: 'nav-home',
-      category: 'Navigation',
-      title: 'Home',
-      description: 'Go to overview & hero story',
+      category: p.catNavigation,
+      title: p.homeTitle,
+      description: p.homeDesc,
       icon: (
         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
@@ -29,9 +32,9 @@ export default function CommandPalette() {
     },
     {
       id: 'nav-about',
-      category: 'Navigation',
-      title: 'About Me',
-      description: 'Experience, education, tech stack & honors',
+      category: p.catNavigation,
+      title: p.aboutTitle,
+      description: p.aboutDesc,
       icon: (
         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <circle cx="12" cy="8" r="5" />
@@ -42,9 +45,9 @@ export default function CommandPalette() {
     },
     {
       id: 'nav-work',
-      category: 'Navigation',
-      title: 'Selected Work',
-      description: 'Engineering projects, clinical systems & case studies',
+      category: p.catNavigation,
+      title: p.workTitle,
+      description: p.workDesc,
       icon: (
         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
@@ -55,9 +58,9 @@ export default function CommandPalette() {
     },
     {
       id: 'nav-stories',
-      category: 'Navigation',
-      title: 'Story Archive',
-      description: 'Retrospective logs & decision-making essays',
+      category: p.catNavigation,
+      title: p.storiesTitle,
+      description: p.storiesDesc,
       icon: (
         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
@@ -69,9 +72,9 @@ export default function CommandPalette() {
     },
     {
       id: 'nav-fonts',
-      category: 'Navigation',
-      title: 'Typography Lab',
-      description: 'Font pairing sandbox & design aesthetics',
+      category: p.catNavigation,
+      title: p.fontsTitle,
+      description: p.fontsDesc,
       icon: (
         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <polyline points="4 7 4 4 20 4 20 7" />
@@ -84,10 +87,27 @@ export default function CommandPalette() {
 
     // Actions
     {
+      id: 'act-switch-lang',
+      category: p.catActions,
+      title: p.switchLangTitle,
+      description: p.switchLangDesc,
+      icon: (
+        <svg className="h-4 w-4 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="2" y1="12" x2="22" y2="12" />
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+        </svg>
+      ),
+      action: () => {
+        toggleLang()
+        showToast(p.switchLangToast)
+      },
+    },
+    {
       id: 'act-download-cv',
-      category: 'Actions',
-      title: 'Download Resume (PDF)',
-      description: 'Get complete experience summary and CV',
+      category: p.catActions,
+      title: p.cvTitle,
+      description: p.cvDesc,
       icon: (
         <svg className="h-4 w-4 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -100,13 +120,13 @@ export default function CommandPalette() {
         link.href = '/cv.pdf'
         link.download = 'Izzul_CV.pdf'
         link.click()
-        showToast('Downloading resume...')
+        showToast(p.cvToast)
       },
     },
     {
       id: 'act-copy-email',
-      category: 'Actions',
-      title: 'Copy Email Address',
+      category: p.catActions,
+      title: p.emailTitle,
       description: 'hi@izzul.dev',
       icon: (
         <svg className="h-4 w-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -116,14 +136,14 @@ export default function CommandPalette() {
       ),
       action: () => {
         navigator.clipboard.writeText('hi@izzul.dev')
-        showToast('Email copied to clipboard! 📋')
+        showToast(p.emailToast)
       },
     },
     {
       id: 'act-linkedin',
-      category: 'Socials',
-      title: 'Open LinkedIn Profile',
-      description: 'Professional networking & career updates',
+      category: p.catSocials,
+      title: p.linkedinTitle,
+      description: p.linkedinDesc,
       icon: (
         <svg className="h-4 w-4 text-[#0077b5]" viewBox="0 0 24 24" fill="currentColor">
           <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 10.9v8.37H9.2V10.9H6.46M7.83 6.25a1.65 1.65 0 1 0 0 3.3 1.65 1.65 0 0 0 0-3.3Z" />
@@ -133,9 +153,9 @@ export default function CommandPalette() {
     },
     {
       id: 'act-github',
-      category: 'Socials',
-      title: 'Open GitHub Profile',
-      description: 'Code repositories & open-source activity',
+      category: p.catSocials,
+      title: p.githubTitle,
+      description: p.githubDesc,
       icon: (
         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
           <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.1-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z" />
@@ -143,7 +163,7 @@ export default function CommandPalette() {
       ),
       action: () => window.open('https://github.com', '_blank', 'noopener,noreferrer'),
     },
-  ], [navigate])
+  ], [navigate, p, toggleLang])
 
   const showToast = (msg) => {
     setToastMessage(msg)
@@ -285,7 +305,7 @@ export default function CommandPalette() {
                     setSelectedIndex(0)
                   }}
                   onKeyDown={handleInputKeyDown}
-                  placeholder="Type a command or search..."
+                  placeholder={p.placeholder}
                   className="w-full bg-transparent text-sm font-medium text-ink outline-none placeholder:text-muted/70"
                 />
 
@@ -302,10 +322,10 @@ export default function CommandPalette() {
                 {filteredCommands.length === 0 ? (
                   <div className="py-10 text-center">
                     <p className="text-sm font-medium text-muted">
-                      No results found for &ldquo;{query}&rdquo;
+                      {p.noResults} &ldquo;{query}&rdquo;
                     </p>
                     <p className="mt-1 text-xs text-muted/70">
-                      Try searching for Home, Work, Stories, or CV
+                      {p.trySearching}
                     </p>
                   </div>
                 ) : (
@@ -368,14 +388,14 @@ export default function CommandPalette() {
                   <span className="flex items-center gap-1">
                     <kbd className="rounded border border-black/10 bg-white px-1.5 py-0.5 font-mono text-[9px] shadow-xs">↑</kbd>
                     <kbd className="rounded border border-black/10 bg-white px-1.5 py-0.5 font-mono text-[9px] shadow-xs">↓</kbd>
-                    <span>navigate</span>
+                    <span>{p.navigate}</span>
                   </span>
                   <span className="flex items-center gap-1">
                     <kbd className="rounded border border-black/10 bg-white px-1.5 py-0.5 font-mono text-[9px] shadow-xs">↵</kbd>
-                    <span>select</span>
+                    <span>{p.select}</span>
                   </span>
                 </div>
-                <span>Izzul Quick Menu</span>
+                <span>{p.footerTitle}</span>
               </div>
             </motion.div>
           </div>

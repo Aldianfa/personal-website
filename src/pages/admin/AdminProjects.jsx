@@ -356,6 +356,13 @@ export default function AdminProjects() {
                           Featured
                         </span>
                       )}
+
+                      {project.translations?.id &&
+                        Object.values(project.translations.id).some((v) => String(v || '').trim()) && (
+                          <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                            EN + ID
+                          </span>
+                        )}
                     </div>
 
                     <p className="mt-0.5 truncate font-mono text-xs text-muted">

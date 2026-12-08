@@ -14,9 +14,18 @@ import {
   uploadProjectCover,
 } from '../../lib/adminQueries'
 import { getProjectImages } from '../../lib/projectMedia'
+import { localizeProject, TRANSLATIONS } from '../../lib/i18n'
 import { useAdminToast } from '../../components/admin/adminContexts'
 import ConfirmModal from '../../components/admin/ConfirmModal'
 import ProjectImageSlider from '../../components/ProjectImageSlider'
+
+const EMPTY_ID_TRANSLATION = {
+  title: '',
+  summary: '',
+  role: '',
+  context: '',
+  description: '',
+}
 
 const EMPTY_FORM = {
   title: '',
@@ -26,6 +35,9 @@ const EMPTY_FORM = {
   role: '',
   context: '',
   description: '',
+  translations: {
+    id: { ...EMPTY_ID_TRANSLATION },
+  },
   gallery_images: [],
   project_url: '',
   github_url: '',
@@ -50,22 +62,48 @@ function formatMediaLabel(url) {
   }
 }
 
-function ProjectLivePreview({ form, selectedTechs }) {
-  const images = form.gallery_images || []
+function ProjectLivePreview({ form, selectedTechs, previewLang, onChangePreviewLang }) {
+  const localized = localizeProject(form, previewLang)
+  const d = TRANSLATIONS[previewLang]?.projectDetail || TRANSLATIONS.en.projectDetail
+  const images = localized.gallery_images || []
   const liveUrl = isValidOptionalHttpUrl(form.project_url) ? form.project_url.trim() : ''
   const githubUrl = isValidOptionalHttpUrl(form.github_url) ? form.github_url.trim() : ''
 
   return (
     <div className="space-y-8">
+      <div className="flex items-center justify-between rounded-2xl border border-black/[0.06] bg-paper px-4 py-3">
+        <span className="text-xs font-semibold text-muted">Preview language</span>
+        <div className="flex items-center rounded-full border border-black/[0.08] bg-surface p-0.5 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => onChangePreviewLang('en')}
+            className={`cursor-pointer rounded-full px-3 py-1 transition ${
+              previewLang === 'en' ? 'bg-ink text-white' : 'text-muted hover:text-ink'
+            }`}
+          >
+            English (EN)
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangePreviewLang('id')}
+            className={`cursor-pointer rounded-full px-3 py-1 transition ${
+              previewLang === 'id' ? 'bg-ink text-white' : 'text-muted hover:text-ink'
+            }`}
+          >
+            Indonesia (ID)
+          </button>
+        </div>
+      </div>
+
       {/* Gallery card preview */}
       <section className="rounded-3xl border border-black/[0.06] bg-paper p-6">
         <div className="mb-4 flex items-center justify-between gap-2">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-            /work Card Preview
+            /work Card Preview ({previewLang.toUpperCase()})
           </p>
           {images.length > 1 && (
             <span className="text-xs text-muted">
-              Auto-slides every 4.2s ({images.length} images)
+              Auto-slides ({images.length} images)
             </span>
           )}
         </div>
@@ -73,11 +111,11 @@ function ProjectLivePreview({ form, selectedTechs }) {
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <h3 className="text-2xl font-semibold tracking-tight text-ink">
-                {form.title.trim() || 'Untitled project'}
+                {localized.title?.trim() || 'Untitled project'}
               </h3>
-              {form.summary.trim() && (
+              {localized.summary?.trim() && (
                 <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink/60">
-                  {form.summary.trim()}
+                  {localized.summary.trim()}
                 </p>
               )}
             </div>
@@ -88,10 +126,10 @@ function ProjectLivePreview({ form, selectedTechs }) {
           <div className="mt-5 flex aspect-[6/5] items-center justify-center overflow-hidden rounded-2xl bg-paper p-4">
             <ProjectImageSlider
               images={images}
-              title={form.title || 'Project'}
+              title={localized.title || 'Project'}
               variant="card"
               intervalMs={3500}
-              emptyFallback={<span className="text-xs text-muted">Preview coming soon</span>}
+              emptyFallback={<span className="text-xs text-muted">{d.previewComingSoon}</span>}
             />
           </div>
         </div>
@@ -100,31 +138,31 @@ function ProjectLivePreview({ form, selectedTechs }) {
       {/* Detail page preview */}
       <section className="rounded-3xl border border-black/[0.06] bg-paper p-6 sm:p-8">
         <p className="mb-6 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-          /work/{form.slug || 'slug'} Detail Preview
+          /work/{form.slug || 'slug'} Detail Preview ({previewLang.toUpperCase()})
         </p>
 
         <header className="pb-6">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
-            Selected work{form.year ? ` / ${form.year}` : ''}
+            {d.selectedWork}{form.year ? ` / ${form.year}` : ''}
           </p>
           <h2 className="mt-3 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-            {form.title.trim() || 'Untitled project'}
+            {localized.title?.trim() || 'Untitled project'}
           </h2>
-          {form.summary.trim() && (
+          {localized.summary?.trim() && (
             <p className="mt-3 max-w-3xl text-base leading-relaxed text-muted">
-              {form.summary.trim()}
+              {localized.summary.trim()}
             </p>
           )}
           {(liveUrl || githubUrl) && (
             <div className="mt-4 flex flex-wrap gap-3">
               {liveUrl && (
                 <span className="inline-flex min-h-10 items-center rounded-full bg-accent px-5 text-sm font-semibold text-white">
-                  Visit Website &#8599;
+                  {d.visitWebsite} &#8599;
                 </span>
               )}
               {githubUrl && (
                 <span className="inline-flex min-h-10 items-center rounded-full bg-surface px-5 text-sm font-semibold text-ink">
-                  Source code &#8599;
+                  {d.sourceCode} &#8599;
                 </span>
               )}
             </div>
@@ -133,13 +171,13 @@ function ProjectLivePreview({ form, selectedTechs }) {
 
         <ProjectImageSlider
           images={images}
-          title={form.title || 'Project'}
+          title={localized.title || 'Project'}
           variant="detail"
           intervalMs={4000}
           emptyFallback={
             <figure className="flex min-h-52 items-center justify-center rounded-[2rem] bg-surface p-5">
               <figcaption className="py-12 text-sm text-muted">
-                Project preview coming soon.
+                {d.previewComingSoon}
               </figcaption>
             </figure>
           }
@@ -149,15 +187,15 @@ function ProjectLivePreview({ form, selectedTechs }) {
           <aside className="min-w-0 space-y-6 self-start rounded-[2rem] border border-black/[0.04] bg-surface p-6">
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-                My Role
+                {d.myRole}
               </h3>
               <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink/80">
-                {form.role.trim() || 'Role details coming soon.'}
+                {localized.role?.trim() || d.roleFallback}
               </p>
             </div>
             <div className="border-t border-black/[0.06] pt-5">
               <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-                Tools
+                {d.tools}
               </h3>
               {selectedTechs.length > 0 ? (
                 <ul className="mt-3 flex flex-wrap gap-2">
@@ -171,7 +209,7 @@ function ProjectLivePreview({ form, selectedTechs }) {
                   ))}
                 </ul>
               ) : (
-                <p className="mt-3 text-sm text-muted">Tools will be added soon.</p>
+                <p className="mt-3 text-sm text-muted">{d.toolsFallback}</p>
               )}
             </div>
           </aside>
@@ -179,14 +217,14 @@ function ProjectLivePreview({ form, selectedTechs }) {
           <div className="space-y-8">
             {[
               {
-                title: 'Context',
-                content: form.context,
-                fallback: 'The background behind this project will be added soon.',
+                title: d.context,
+                content: localized.context,
+                fallback: d.contextFallback,
               },
               {
-                title: 'Description',
-                content: form.description,
-                fallback: 'More details about this project are coming soon.',
+                title: d.description,
+                content: localized.description,
+                fallback: d.descriptionFallback,
               },
             ].map((section) => (
               <div key={section.title}>
@@ -240,6 +278,7 @@ export default function AdminProjectEditor() {
   const [dragActive, setDragActive] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [mode, setMode] = useState('edit') // edit | preview
+  const [contentLang, setContentLang] = useState('en') // en | id
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [savedMediaUrls, setSavedMediaUrls] = useState([])
@@ -298,6 +337,7 @@ export default function AdminProjectEditor() {
 
         if (project) {
           const initialGallery = getProjectImages(project)
+          const idTrans = project.translations?.id || {}
           setProjectId(project.id)
           setForm({
             title: project.title || '',
@@ -307,6 +347,15 @@ export default function AdminProjectEditor() {
             role: project.role || '',
             context: project.context || '',
             description: project.description || '',
+            translations: {
+              id: {
+                title: idTrans.title || '',
+                summary: idTrans.summary || '',
+                role: idTrans.role || '',
+                context: idTrans.context || '',
+                description: idTrans.description || '',
+              },
+            },
             gallery_images: initialGallery,
             project_url: project.project_url || '',
             github_url: project.github_url || '',
@@ -356,6 +405,36 @@ export default function AdminProjectEditor() {
     })
     setDirty(true)
   }
+
+  const updateLocalizedField = (key, value) => {
+    if (contentLang === 'en') {
+      updateField(key, value)
+      return
+    }
+    setForm((prev) => ({
+      ...prev,
+      translations: {
+        ...prev.translations,
+        [contentLang]: {
+          ...(prev.translations?.[contentLang] || {}),
+          [key]: value,
+        },
+      },
+    }))
+    setDirty(true)
+  }
+
+  const getLocalizedFieldValue = (key) => {
+    if (contentLang === 'en') return form[key] || ''
+    return form.translations?.[contentLang]?.[key] || ''
+  }
+
+  const hasIndonesianContent = useMemo(() => {
+    const idFields = form.translations?.id || {}
+    const hasText = Object.values(idFields).some((v) => String(v || '').trim())
+    const hasCaptions = (form.gallery_images || []).some((img) => String(img.caption_id || '').trim())
+    return hasText || hasCaptions
+  }, [form.translations, form.gallery_images])
 
   const toggleTechnology = (techId) => {
     setSelectedTechIds((prev) =>
@@ -473,10 +552,11 @@ export default function AdminProjectEditor() {
   }
 
   const handleUpdateCaption = (index, caption) => {
+    const field = contentLang === 'id' ? 'caption_id' : 'caption'
     setForm((prev) => ({
       ...prev,
       gallery_images: prev.gallery_images.map((item, idx) =>
-        idx === index ? { ...item, caption } : item
+        idx === index ? { ...item, [field]: caption } : item
       ),
     }))
     setDirty(true)
@@ -756,79 +836,139 @@ export default function AdminProjectEditor() {
       </div>
 
       {mode === 'preview' ? (
-        <ProjectLivePreview form={form} selectedTechs={selectedTechObjects} />
+        <ProjectLivePreview
+          form={form}
+          selectedTechs={selectedTechObjects}
+          previewLang={contentLang}
+          onChangePreviewLang={setContentLang}
+        />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           {/* Left main column */}
           <div className="min-w-0 space-y-6">
+            {/* Content language switcher */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/[0.06] bg-paper px-4 py-3">
+              <div>
+                <p className="text-xs font-semibold text-ink">Content Language</p>
+                <p className="text-[11px] text-muted">
+                  {contentLang === 'en'
+                    ? 'Primary English version (required title & slug).'
+                    : 'Optional Indonesian version — empty fields automatically fall back to English.'}
+                </p>
+              </div>
+              <div className="flex items-center rounded-full border border-black/[0.08] bg-surface p-0.5 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setContentLang('en')}
+                  className={`cursor-pointer rounded-full px-3 py-1 transition ${
+                    contentLang === 'en' ? 'bg-ink text-white' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  English (EN)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setContentLang('id')}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 transition ${
+                    contentLang === 'id' ? 'bg-ink text-white' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  <span>Indonesia (ID)</span>
+                  {hasIndonesianContent && (
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        contentLang === 'id' ? 'bg-emerald-400' : 'bg-emerald-500'
+                      }`}
+                      title="Has Indonesian translation"
+                    />
+                  )}
+                </button>
+              </div>
+            </div>
+
             {/* Basic info */}
             <section className="rounded-3xl border border-black/[0.06] bg-paper p-5 sm:p-6">
-              <h2 className="text-sm font-semibold text-ink">Identity</h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-ink">Identity</h2>
+                <span className="rounded-full bg-surface px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted">
+                  {contentLang.toUpperCase()}
+                </span>
+              </div>
               <div className="mt-4 space-y-4">
                 <div>
                   <label htmlFor="proj-title" className={labelBase}>
-                    Project Title *
+                    Project Title {contentLang === 'en' ? '*' : '(ID · optional)'}
                   </label>
                   <input
                     id="proj-title"
                     type="text"
-                    required
-                    value={form.title}
-                    onChange={(e) => updateField('title', e.target.value)}
-                    placeholder="e.g. Medicare EMR Platform"
+                    required={contentLang === 'en'}
+                    value={getLocalizedFieldValue('title')}
+                    onChange={(e) => updateLocalizedField('title', e.target.value)}
+                    placeholder={
+                      contentLang === 'id'
+                        ? form.title || 'Judul proyek dalam Bahasa Indonesia...'
+                        : 'e.g. Medicare EMR Platform'
+                    }
                     className={inputBase}
                   />
                 </div>
 
-                <div>
-                  <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <label
-                      htmlFor="proj-slug"
-                      className="text-xs font-semibold uppercase tracking-wider text-muted"
-                    >
-                      URL Slug *
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSlugLocked(false)
-                        updateField('slug', slugify(form.title))
-                      }}
-                      className="cursor-pointer text-[11px] font-medium text-accent hover:underline"
-                    >
-                      Generate from title
-                    </button>
+                {contentLang === 'en' && (
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="proj-slug"
+                        className="text-xs font-semibold uppercase tracking-wider text-muted"
+                      >
+                        URL Slug *
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSlugLocked(false)
+                          updateField('slug', slugify(form.title))
+                        }}
+                        className="cursor-pointer text-[11px] font-medium text-accent hover:underline"
+                      >
+                        Generate from title
+                      </button>
+                    </div>
+                    <div className="flex items-center overflow-hidden rounded-xl border border-black/10 bg-surface/40 focus-within:border-accent focus-within:bg-paper focus-within:ring-2 focus-within:ring-accent/15">
+                      <span className="border-r border-black/[0.07] bg-surface px-3 py-2.5 font-mono text-xs text-muted">
+                        /work/
+                      </span>
+                      <input
+                        id="proj-slug"
+                        type="text"
+                        required
+                        value={form.slug}
+                        onChange={(e) => {
+                          setSlugLocked(true)
+                          updateField('slug', e.target.value)
+                        }}
+                        onBlur={() => updateField('slug', slugify(form.slug))}
+                        placeholder="medicare-emr"
+                        className="w-full bg-transparent px-3 py-2.5 font-mono text-sm text-ink outline-none"
+                      />
+                    </div>
                   </div>
-                  <div className="flex items-center overflow-hidden rounded-xl border border-black/10 bg-surface/40 focus-within:border-accent focus-within:bg-paper focus-within:ring-2 focus-within:ring-accent/15">
-                    <span className="border-r border-black/[0.07] bg-surface px-3 py-2.5 font-mono text-xs text-muted">
-                      /work/
-                    </span>
-                    <input
-                      id="proj-slug"
-                      type="text"
-                      required
-                      value={form.slug}
-                      onChange={(e) => {
-                        setSlugLocked(true)
-                        updateField('slug', e.target.value)
-                      }}
-                      onBlur={() => updateField('slug', slugify(form.slug))}
-                      placeholder="medicare-emr"
-                      className="w-full bg-transparent px-3 py-2.5 font-mono text-sm text-ink outline-none"
-                    />
-                  </div>
-                </div>
+                )}
 
                 <div>
                   <label htmlFor="proj-summary" className={labelBase}>
-                    Short Summary
+                    Short Summary {contentLang === 'id' ? '(ID · optional)' : ''}
                   </label>
                   <textarea
                     id="proj-summary"
                     rows={2}
-                    value={form.summary}
-                    onChange={(e) => updateField('summary', e.target.value)}
-                    placeholder="One or two crisp sentences displayed on the /work card and detail header."
+                    value={getLocalizedFieldValue('summary')}
+                    onChange={(e) => updateLocalizedField('summary', e.target.value)}
+                    placeholder={
+                      contentLang === 'id'
+                        ? form.summary || 'Ringkasan singkat 1–2 kalimat dalam Bahasa Indonesia...'
+                        : 'One or two crisp sentences displayed on the /work card and detail header.'
+                    }
                     className={inputBase}
                   />
                 </div>
@@ -972,9 +1112,13 @@ export default function AdminProjectEditor() {
                         </div>
                         <input
                           type="text"
-                          value={img.caption || ''}
+                          value={contentLang === 'id' ? img.caption_id || '' : img.caption || ''}
                           onChange={(e) => handleUpdateCaption(index, e.target.value)}
-                          placeholder="Optional caption shown below this slide..."
+                          placeholder={
+                            contentLang === 'id'
+                              ? img.caption || 'Caption slide dalam Bahasa Indonesia (opsional)...'
+                              : 'Optional caption shown below this slide...'
+                          }
                           className="w-full rounded-lg border border-black/[0.08] bg-paper px-3 py-1.5 text-xs text-ink outline-none placeholder:text-muted/65 focus:border-accent"
                         />
                       </div>
@@ -1031,7 +1175,12 @@ export default function AdminProjectEditor() {
             {/* Case Study Detail */}
             <section className="rounded-3xl border border-black/[0.06] bg-paper p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-ink">Case Study Details</h2>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-semibold text-ink">Case Study Details</h2>
+                  <span className="rounded-full bg-surface px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted">
+                    {contentLang.toUpperCase()}
+                  </span>
+                </div>
                 <span className="text-xs text-muted">
                   Separate paragraphs with a blank line
                 </span>
@@ -1040,42 +1189,54 @@ export default function AdminProjectEditor() {
               <div className="mt-4 space-y-5">
                 <div>
                   <label htmlFor="proj-role" className={labelBase}>
-                    My Role
+                    My Role {contentLang === 'id' ? '(ID · optional)' : ''}
                   </label>
                   <textarea
                     id="proj-role"
                     rows={3}
-                    value={form.role}
-                    onChange={(e) => updateField('role', e.target.value)}
-                    placeholder="Lead Software Developer — designed schema, built clinical modules, and deployed production infrastructure."
+                    value={getLocalizedFieldValue('role')}
+                    onChange={(e) => updateLocalizedField('role', e.target.value)}
+                    placeholder={
+                      contentLang === 'id'
+                        ? form.role || 'Peran dan tanggung jawab dalam Bahasa Indonesia...'
+                        : 'Lead Software Developer — designed schema, built clinical modules, and deployed production infrastructure.'
+                    }
                     className={inputBase}
                   />
                 </div>
 
                 <div>
                   <label htmlFor="proj-context" className={labelBase}>
-                    Context
+                    Context {contentLang === 'id' ? '(ID · optional)' : ''}
                   </label>
                   <textarea
                     id="proj-context"
                     rows={5}
-                    value={form.context}
-                    onChange={(e) => updateField('context', e.target.value)}
-                    placeholder="Background, audience, constraints, and problem being addressed..."
+                    value={getLocalizedFieldValue('context')}
+                    onChange={(e) => updateLocalizedField('context', e.target.value)}
+                    placeholder={
+                      contentLang === 'id'
+                        ? form.context || 'Latar belakang, pengguna, dan masalah yang diselesaikan...'
+                        : 'Background, audience, constraints, and problem being addressed...'
+                    }
                     className={inputBase}
                   />
                 </div>
 
                 <div>
                   <label htmlFor="proj-description" className={labelBase}>
-                    Description
+                    Description {contentLang === 'id' ? '(ID · optional)' : ''}
                   </label>
                   <textarea
                     id="proj-description"
                     rows={7}
-                    value={form.description}
-                    onChange={(e) => updateField('description', e.target.value)}
-                    placeholder="Architecture decisions, key features, technical challenges, and impact..."
+                    value={getLocalizedFieldValue('description')}
+                    onChange={(e) => updateLocalizedField('description', e.target.value)}
+                    placeholder={
+                      contentLang === 'id'
+                        ? form.description || 'Keputusan arsitektur, fitur utama, tantangan teknis, dan dampaknya...'
+                        : 'Architecture decisions, key features, technical challenges, and impact...'
+                    }
                     className={inputBase}
                   />
                 </div>
@@ -1306,7 +1467,9 @@ export default function AdminProjectEditor() {
       <ConfirmModal
         open={showDeleteModal}
         title={`Delete "${form.title}"?`}
-        description="This action cannot be undone. The project, its technology links, and all uploaded gallery images will be permanently removed."
+        description={
+          'This action cannot be undone. The project, its technology links, and all uploaded gallery images will be permanently removed.'
+        }
         confirmLabel="Delete project"
         busy={deleting}
         onCancel={() => setShowDeleteModal(false)}

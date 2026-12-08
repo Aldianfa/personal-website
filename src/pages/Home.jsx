@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { getAllStories, getFeaturedProject } from '../lib/queries'
+import { localizeProject } from '../lib/i18n'
+import { useLanguage } from '../components/languageContext'
 import NavBar from '../components/NavBar'
 import SpotifyCard from '../components/SpotifyCard'
 import JourneyPhotoStack from '../components/JourneyPhotoStack'
@@ -132,7 +134,7 @@ const TECH_ITEMS = [
   },
 ]
 
-function TechFocusCard() {
+function TechFocusCard({ h }) {
   const [currentIndex, setCurrentIndex] = useState(0)
 
   useEffect(() => {
@@ -153,7 +155,7 @@ function TechFocusCard() {
             <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
           </span>
           <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted">
-            Focus & Tech
+            {h.focusAndTech}
           </p>
         </div>
 
@@ -192,10 +194,10 @@ function TechFocusCard() {
 
       <div className="flex items-center justify-between border-t border-black/5 pt-3">
         <span className="text-[11px] font-medium text-muted">
-          Active stack & domain
+          {h.activeStackDomain}
         </span>
         <span className="text-[11px] font-semibold text-accent">
-          {currentIndex + 1} of {TECH_ITEMS.length}
+          {currentIndex + 1} {h.ofWord} {TECH_ITEMS.length}
         </span>
       </div>
     </div>
@@ -203,6 +205,8 @@ function TechFocusCard() {
 }
 
 function Home() {
+  const { lang, t } = useLanguage()
+  const h = t.home
   const [stories, setStories] = useState([])
   const [featuredProject, setFeaturedProject] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -221,7 +225,8 @@ function Home() {
     fetchData()
   }, [])
 
-  const storyCountLabel = loading ? 'Loading' : `${stories.length} chapters`
+  const localizedFeatured = localizeProject(featuredProject, lang)
+  const storyCountLabel = loading ? h.loadingChapters : `${stories.length} ${h.chaptersSuffix}`
 
   return (
     <main className="min-h-screen bg-paper">
@@ -229,11 +234,11 @@ function Home() {
 
       <section className="relative mx-auto flex min-h-[100dvh] w-full max-w-6xl snap-start snap-always flex-col justify-center px-6 pt-16 pb-4 sm:pt-20 sm:pb-6">
         <div className="max-w-3xl">
-          <p className="text-xs sm:text-sm font-semibold text-accent">Izzul is building a story archive.</p>
+          <p className="text-xs sm:text-sm font-semibold text-accent">{h.eyebrow}</p>
           <h1 className="mt-3 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.25rem] xl:text-[3.75rem]">
-            Hi, I&apos;m Izzul.
+            {h.greeting}
             <br />
-            A{' '}
+            {h.articlePrefix}{' '}
             <Link
               to="/story/1"
               onMouseEnter={() => setIsVibeHovered(true)}
@@ -252,17 +257,16 @@ function Home() {
                   transition={{ duration: 0.2, ease: 'easeOut' }}
                   className="inline-block"
                 >
-                  {isVibeHovered ? 'software developer' : 'vibe coder'}
+                  {isVibeHovered ? h.softwareDeveloper : h.vibeCoder}
                 </motion.span>
               </AnimatePresence>
             </Link>{' '}
-            with
+            {h.withWord}
             <br />
-            a curious mind.
+            {h.curiousMind}
           </h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted sm:text-base md:text-lg">
-            A personal website for healthcare, systems, technology, and the small decisions
-            behind meaningful projects.
+            {h.subtitle}
           </p>
         </div>
 
@@ -270,7 +274,7 @@ function Home() {
       </section>
 
       <section id="work" className="relative mx-auto flex min-h-[100dvh] w-full max-w-6xl snap-start snap-always flex-col justify-center px-6 py-8 md:py-12">
-        <p className="mb-2.5 text-right text-xs text-muted">Click around...</p>
+        <p className="mb-2.5 text-right text-xs text-muted">{h.clickAround}</p>
 
         {/* 
           Bento Grid Layout (3x3 on lg):
@@ -287,7 +291,7 @@ function Home() {
             <div className="relative flex h-full min-h-[28rem] flex-col justify-between p-6 lg:min-h-0">
               <div className="flex items-center justify-between">
                 <span className="rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
-                  Memories & Journey
+                  {h.memoriesBadge}
                 </span>
                 <Link
                   to="/about"
@@ -315,8 +319,8 @@ function Home() {
               </div>
 
               <div className="flex items-center justify-between border-t border-black/5 pt-3 text-xs text-muted">
-                <span>Click photo to cycle</span>
-                <span className="font-semibold text-ink">Photo Memories</span>
+                <span>{h.clickPhotoToCycle}</span>
+                <span className="font-semibold text-ink">{h.photoMemories}</span>
               </div>
             </div>
           </BentoCard>
@@ -330,12 +334,12 @@ function Home() {
             <div className="flex h-full min-h-52 flex-col justify-between p-6 lg:min-h-0">
               <div className="flex items-center justify-between gap-5">
                 <span className="rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
-                  Start here
+                  {h.startHere}
                 </span>
                 <span className="text-sm text-muted">{storyCountLabel}</span>
               </div>
               <h2 className="max-w-xl text-3xl font-semibold leading-tight md:text-4xl">
-                The short version is not enough.
+                {h.shortVersionNotEnough}
               </h2>
             </div>
           </BentoCard>
@@ -391,7 +395,7 @@ function Home() {
               <div className="relative z-10 mt-auto pt-4">
                 <div className="flex items-center gap-2">
                   <p className="text-xl font-semibold leading-tight text-ink transition-colors duration-500 ease-out group-hover:text-white">
-                    Let's connect.
+                    {h.letsConnect}
                   </p>
                   {/* Connect Emoji appears only on hover */}
                   <span className="inline-block select-none text-lg opacity-0 scale-50 -translate-x-2 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:translate-x-0 group-hover:scale-110 group-hover:opacity-100 group-hover:rotate-12">
@@ -399,7 +403,7 @@ function Home() {
                   </span>
                 </div>
                 <p className="mt-1 text-sm text-muted transition-colors duration-500 ease-out group-hover:text-white/85">
-                  Professional updates & network.
+                  {h.linkedinDesc}
                 </p>
               </div>
             </div>
@@ -407,18 +411,18 @@ function Home() {
 
           {/* 4. Featured Project: Col 2, Row 2-3 (From Projects Data) */}
           <BentoCard
-            href={featuredProject?.project_url || featuredProject?.github_url || undefined}
-            to={!featuredProject?.project_url && !featuredProject?.github_url ? '/about' : undefined}
-            target={featuredProject?.project_url || featuredProject?.github_url ? '_blank' : undefined}
+            href={localizedFeatured?.project_url || localizedFeatured?.github_url || undefined}
+            to={!localizedFeatured?.project_url && !localizedFeatured?.github_url ? '/work' : undefined}
+            target={localizedFeatured?.project_url || localizedFeatured?.github_url ? '_blank' : undefined}
             delay={0.15}
             className="lg:col-start-2 lg:row-start-2 lg:row-span-2"
           >
             <div className="flex h-full min-h-[28rem] flex-col lg:min-h-0">
               <div className="relative min-h-0 flex-1 overflow-hidden bg-white">
-                {featuredProject?.cover_image ? (
+                {localizedFeatured?.cover_image ? (
                   <img
-                    src={featuredProject.cover_image}
-                    alt={featuredProject.title}
+                    src={localizedFeatured.cover_image}
+                    alt={localizedFeatured.title}
                     className="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-105"
                   />
                 ) : (
@@ -433,32 +437,32 @@ function Home() {
                       <line x1="8" y1="21" x2="16" y2="21" />
                       <line x1="12" y1="17" x2="12" y2="21" />
                     </svg>
-                    <span className="text-xs font-semibold uppercase tracking-wider">Project</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider">{h.projectLabel}</span>
                   </div>
                 )}
-                {featuredProject?.year && (
+                {localizedFeatured?.year && (
                   <span className="absolute right-4 top-4 rounded-full bg-black/40 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
-                    {featuredProject.year}
+                    {localizedFeatured.year}
                   </span>
                 )}
               </div>
               <div className="p-5">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted">
-                    Featured project
+                    {h.featuredProject}
                   </p>
-                  {(featuredProject?.project_url || featuredProject?.github_url) && (
+                  {(localizedFeatured?.project_url || localizedFeatured?.github_url) && (
                     <span className="text-xs font-semibold text-accent">
-                      Visit ↗
+                      {h.visit}
                     </span>
                   )}
                 </div>
                 <h3 className="mt-2 text-xl font-semibold leading-tight">
-                  {featuredProject?.title || 'Selected Works & Projects'}
+                  {localizedFeatured?.title || h.selectedWorksFallback}
                 </h3>
-                {featuredProject?.summary && (
+                {localizedFeatured?.summary && (
                   <p className="mt-1 line-clamp-2 text-sm text-muted">
-                    {featuredProject.summary}
+                    {localizedFeatured.summary}
                   </p>
                 )}
               </div>
@@ -470,7 +474,7 @@ function Home() {
             delay={0.2}
             className="lg:col-start-3 lg:row-start-2"
           >
-            <TechFocusCard />
+            <TechFocusCard h={h} />
           </BentoCard>
 
           {/* 6. Download CTA: Col 1, Row 3 */}
@@ -514,7 +518,7 @@ function Home() {
               {/* Top Header */}
               <div className="relative z-10 flex items-center justify-between">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted transition-colors duration-500 ease-out group-hover:text-indigo-600">
-                  Curious about me?
+                  {h.curiousAboutMe}
                 </p>
                 <div className="flex items-center gap-1.5 rounded-full bg-black/5 px-2.5 py-1 text-xs font-medium text-muted transition-all duration-500 ease-out group-hover:bg-white/80 group-hover:text-indigo-900 group-hover:shadow-sm">
                   {/* Icon appears only on hover with smooth fade & float */}
@@ -529,7 +533,7 @@ function Home() {
               <div className="relative z-10 mt-auto pt-4">
                 <div className="flex items-center gap-2">
                   <h3 className="text-2xl font-semibold leading-tight text-ink transition-colors duration-500 ease-out group-hover:text-slate-900">
-                    Download me
+                    {h.downloadMe}
                   </h3>
                   {/* Title Emoji appears only on hover with spring glide */}
                   <span className="inline-block select-none text-xl opacity-0 scale-50 -translate-x-2 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:translate-x-0 group-hover:scale-110 group-hover:opacity-100 group-hover:rotate-12">
@@ -537,12 +541,12 @@ function Home() {
                   </span>
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-muted transition-colors duration-500 ease-out group-hover:text-slate-600">
-                  Get my complete CV and experience summary.
+                  {h.downloadDesc}
                 </p>
 
                 {/* Interactive Action Indicator */}
                 <div className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-accent transition-all duration-500 ease-out group-hover:translate-x-1 group-hover:text-indigo-600">
-                  <span>Click to download</span>
+                  <span>{h.clickToDownload}</span>
                   <svg
                     className="h-3.5 w-3.5 transition-transform duration-500 ease-out group-hover:translate-y-0.5 group-hover:animate-bounce"
                     viewBox="0 0 24 24"

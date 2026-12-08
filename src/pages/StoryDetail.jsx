@@ -5,8 +5,9 @@ import { getStoryBySlug, getAllStories } from '../lib/queries'
 import NavBar from '../components/NavBar'
 import Footer from '../components/Footer'
 import StorySection from '../components/story/StorySection'
+import { useLanguage } from '../components/languageContext'
 
-function calculateReadingTime(story) {
+function calculateReadingTime(story, minReadLabel) {
   if (!story) return null
   let words = 0
   const addWords = (text) => {
@@ -30,11 +31,11 @@ function calculateReadingTime(story) {
     })
   }
   const minutes = Math.max(1, Math.ceil(words / 180))
-  return `⏱️ ${minutes} min read`
+  return `⏱️ ${minutes} ${minReadLabel}`
 }
 
-function MetadataChips({ story }) {
-  const readingTime = calculateReadingTime(story)
+function MetadataChips({ story, minReadLabel }) {
+  const readingTime = calculateReadingTime(story, minReadLabel)
   const chips = [
     readingTime,
     story.period_label,
@@ -62,6 +63,8 @@ function MetadataChips({ story }) {
 
 function StoryDetail() {
   const { slug } = useParams()
+  const { t } = useLanguage()
+  const s = t.stories
   const [story, setStory] = useState(null)
   const [chapters, setChapters] = useState([])
   const [loading, setLoading] = useState(true)
@@ -95,8 +98,8 @@ function StoryDetail() {
     <main className="min-h-screen bg-paper">
       <NavBar />
       <div className="px-6 py-32 text-center">
-        <p role="status" className="text-muted">{loading ? 'Loading chapter...' : 'This chapter could not be loaded.'}</p>
-        <Link to="/stories" className="mt-6 inline-block text-sm text-accent hover:underline">Back to all stories</Link>
+        <p role="status" className="text-muted">{loading ? s.loadingChapter : s.chapterLoadError}</p>
+        <Link to="/stories" className="mt-6 inline-block text-sm text-accent hover:underline">{s.backToAll}</Link>
       </div>
     </main>
   )
@@ -124,7 +127,7 @@ function StoryDetail() {
             to="/stories"
             className="inline-flex items-center rounded-full border border-ink/10 px-4 py-2 text-sm font-medium text-ink/70 transition hover:border-accent/40 hover:text-accent"
           >
-            Back to all stories
+            {s.backToAll}
           </Link>
 
           <header className="mt-10 grid gap-10 md:grid-cols-[0.9fr_1.1fr] md:items-end">
@@ -148,7 +151,7 @@ function StoryDetail() {
                   {story.short_summary}
                 </p>
               )}
-              <MetadataChips story={story} />
+              <MetadataChips story={story} minReadLabel={s.minRead} />
             </div>
           </header>
 
@@ -174,22 +177,22 @@ function StoryDetail() {
 
       <nav aria-label="Chapter navigation" className="mx-auto max-w-3xl px-6 pb-20">
         <div className="border-t border-ink/10 pt-8">
-          <p className="mb-6 text-xs font-semibold uppercase tracking-[0.16em] text-muted">Continue the journey</p>
+          <p className="mb-6 text-xs font-semibold uppercase tracking-[0.16em] text-muted">{s.continueJourney}</p>
           <div className="flex flex-col gap-8 sm:flex-row sm:justify-between">
             {previousChapter && (
               <Link to={`/story/${previousChapter.slug}`} rel="prev" className="group min-w-0 flex-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
-                <span className="text-xs text-accent">Previous chapter</span>
+                <span className="text-xs text-accent">{s.previousChapter}</span>
                 <span className="mt-2 block break-words text-lg font-semibold transition-colors group-hover:text-accent">{previousChapter.title}</span>
               </Link>
             )}
             {nextChapter && (
               <Link to={`/story/${nextChapter.slug}`} rel="next" className="group min-w-0 flex-1 rounded-lg sm:text-right focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
-                <span className="text-xs text-accent">Next chapter</span>
+                <span className="text-xs text-accent">{s.nextChapter}</span>
                 <span className="mt-2 block break-words text-lg font-semibold transition-colors group-hover:text-accent">{nextChapter.title}</span>
               </Link>
             )}
           </div>
-          <Link to="/stories" className="mt-8 inline-block text-sm text-accent hover:underline">All chapters</Link>
+          <Link to="/stories" className="mt-8 inline-block text-sm text-accent hover:underline">{s.allChapters}</Link>
         </div>
       </nav>
 

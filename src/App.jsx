@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { AnimatePresence } from 'framer-motion'
 import PageTransition from './components/PageTransition'
 import CommandPalette from './components/CommandPalette'
+import { LanguageProvider } from './components/LanguageProvider'
+import { useLanguage } from './components/languageContext'
 
 const Home = lazy(() => import('./pages/Home'))
 const About = lazy(() => import('./pages/About'))
@@ -90,13 +92,23 @@ function AnimatedRoutes() {
   )
 }
 
+function AppShell() {
+  const { t } = useLanguage()
+
+  return (
+    <Suspense fallback={<div role="status" className="flex min-h-screen items-center justify-center bg-paper text-sm text-muted">{t.common.loadingPage}</div>}>
+      <AnimatedRoutes />
+    </Suspense>
+  )
+}
+
 function App() {
   return (
-    <BrowserRouter>
-      <Suspense fallback={<div role="status" className="flex min-h-screen items-center justify-center bg-paper text-sm text-muted">Loading page...</div>}>
-        <AnimatedRoutes />
-      </Suspense>
-    </BrowserRouter>
+    <LanguageProvider>
+      <BrowserRouter>
+        <AppShell />
+      </BrowserRouter>
+    </LanguageProvider>
   )
 }
 

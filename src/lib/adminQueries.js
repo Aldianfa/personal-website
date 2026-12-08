@@ -168,28 +168,55 @@ function normalizeGalleryImages(rawGallery, fallbackCover) {
   const seen = new Set()
   const gallery = []
 
-  const add = (url, caption = '') => {
+  const add = (url, caption = '', captionId = '') => {
     const cleanUrl = String(url || '').trim()
     if (!cleanUrl || seen.has(cleanUrl)) return
     seen.add(cleanUrl)
-    gallery.push({
+    const entry = {
       url: cleanUrl,
       caption: String(caption || '').trim(),
-    })
+    }
+    const cleanCaptionId = String(captionId || '').trim()
+    if (cleanCaptionId) {
+      entry.caption_id = cleanCaptionId
+    }
+    gallery.push(entry)
   }
 
   if (Array.isArray(rawGallery)) {
     for (const item of rawGallery) {
-      if (typeof item === 'string') add(item, '')
-      else if (item && typeof item === 'object') add(item.url, item.caption)
+      if (typeof item === 'string') add(item, '', '')
+      else if (item && typeof item === 'object') {
+        add(item.url, item.caption, item.caption_id)
+      }
     }
   }
 
   if (gallery.length === 0 && fallbackCover) {
-    add(fallbackCover, '')
+    add(fallbackCover, '', '')
   }
 
   return gallery
+}
+
+function normalizeTranslations(rawTranslations) {
+  if (!rawTranslations || typeof rawTranslations !== 'object') return {}
+  const result = {}
+  const fields = ['title', 'summary', 'role', 'context', 'description']
+
+  for (const [langCode, values] of Object.entries(rawTranslations)) {
+    if (!values || typeof values !== 'object') continue
+    const cleaned = {}
+    for (const key of fields) {
+      const text = String(values[key] || '').trim()
+      if (text) cleaned[key] = text
+    }
+    if (Object.keys(cleaned).length > 0) {
+      result[langCode] = cleaned
+    }
+  }
+
+  return result
 }
 
 function normalizeProjectPayload(raw) {
@@ -204,6 +231,7 @@ function normalizeProjectPayload(raw) {
 
   const galleryImages = normalizeGalleryImages(raw.gallery_images, raw.cover_image)
   const coverImage = galleryImages[0]?.url || String(raw.cover_image || '').trim() || null
+  const translations = normalizeTranslations(raw.translations)
 
   return {
     title: String(raw.title || '').trim(),
@@ -215,6 +243,7 @@ function normalizeProjectPayload(raw) {
     description: String(raw.description || '').trim() || null,
     cover_image: coverImage,
     gallery_images: galleryImages,
+    translations,
     project_url: String(raw.project_url || '').trim() || null,
     github_url: String(raw.github_url || '').trim() || null,
     is_featured: Boolean(raw.is_featured),
