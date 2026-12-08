@@ -21,7 +21,7 @@ export default function AdminRoutes() {
           <Route index element={<Navigate to="/admin/projects" replace />} />
           <Route path="projects" element={<AdminProjects />} />
           <Route path="projects/new" element={<AdminProjectEditor />} />
-          <Route path="projects/:id" element={<AdminProjectEditor />} />
+          <Route path="projects/:slug" element={<AdminProjectEditor />} />
           <Route path="technologies" element={<AdminTechnologies />} />
         </Route>
         <Route path="*" element={<Navigate to="/admin/projects" replace />} />

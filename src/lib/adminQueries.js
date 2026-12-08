@@ -281,23 +281,47 @@ export async function getAdminProjects() {
   return data || []
 }
 
-export async function getAdminProjectById(id) {
-  const { data, error } = await supabase
-    .from('projects')
-    .select(`
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export async function getAdminProjectBySlugOrId(slugOrId) {
+  const key = String(slugOrId || '').trim()
+  if (!key) return null
+
+  const selectQuery = `
       *,
       project_technologies (
         technology_id,
         technologies (*)
       )
-    `)
-    .eq('id', id)
+    `
+
+  // Try matching by slug first
+  const { data: bySlug, error: slugError } = await supabase
+    .from('projects')
+    .select(selectQuery)
+    .eq('slug', key)
     .maybeSingle()
 
-  if (error) {
-    throw new Error(formatSupabaseError(error, 'Failed to load project.'))
+  if (slugError) {
+    throw new Error(formatSupabaseError(slugError, 'Failed to load project.'))
   }
-  return data
+  if (bySlug) return bySlug
+
+  // Graceful fallback if someone opens an older UUID link
+  if (UUID_REGEX.test(key)) {
+    const { data: byId, error: idError } = await supabase
+      .from('projects')
+      .select(selectQuery)
+      .eq('id', key)
+      .maybeSingle()
+
+    if (idError) {
+      throw new Error(formatSupabaseError(idError, 'Failed to load project.'))
+    }
+    return byId
+  }
+
+  return null
 }
 
 export async function createProject(rawPayload, technologyIds = []) {

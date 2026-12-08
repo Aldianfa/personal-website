@@ -5,7 +5,7 @@ import {
   createTechnology,
   deleteManagedMediaByUrl,
   deleteProject,
-  getAdminProjectById,
+  getAdminProjectBySlugOrId,
   getAdminTechnologies,
   isManagedMediaUrl,
   isValidOptionalHttpUrl,
@@ -215,11 +215,12 @@ function ProjectLivePreview({ form, selectedTechs }) {
 }
 
 export default function AdminProjectEditor() {
-  const { id } = useParams()
-  const isNew = !id
+  const { slug: routeSlug } = useParams()
+  const isNew = !routeSlug
   const navigate = useNavigate()
   const { pushToast } = useAdminToast()
 
+  const [projectId, setProjectId] = useState(null)
   const [form, setForm] = useState(EMPTY_FORM)
   const [slugLocked, setSlugLocked] = useState(!isNew)
   const [selectedTechIds, setSelectedTechIds] = useState([])
@@ -245,6 +246,7 @@ export default function AdminProjectEditor() {
 
   const fileInputRef = useRef(null)
   const sessionUploadedUrlsRef = useRef(new Set())
+  const syncedSlugRef = useRef(null)
   const uploading = uploadingCount > 0
 
   useEffect(() => {
@@ -269,6 +271,12 @@ export default function AdminProjectEditor() {
   }, [dirty])
 
   useEffect(() => {
+    // Skip full reload when we just saved and redirected to the updated slug
+    if (!isNew && syncedSlugRef.current && syncedSlugRef.current === routeSlug) {
+      syncedSlugRef.current = null
+      return
+    }
+
     let active = true
     async function load() {
       setLoading(true)
@@ -277,18 +285,20 @@ export default function AdminProjectEditor() {
       try {
         const [techs, project] = await Promise.all([
           getAdminTechnologies(),
-          isNew ? Promise.resolve(null) : getAdminProjectById(id),
+          isNew ? Promise.resolve(null) : getAdminProjectBySlugOrId(routeSlug),
         ])
         if (!active) return
         setAllTechnologies(techs)
 
         if (!isNew && !project) {
+          setProjectId(null)
           setNotFound(true)
           return
         }
 
         if (project) {
           const initialGallery = getProjectImages(project)
+          setProjectId(project.id)
           setForm({
             title: project.title || '',
             slug: project.slug || '',
@@ -310,7 +320,14 @@ export default function AdminProjectEditor() {
             .map((pt) => pt.technology_id || pt.technologies?.id)
             .filter(Boolean)
           setSelectedTechIds(linkedIds)
+
+          // Normalize legacy UUID URL to clean slug URL
+          if (project.slug && routeSlug !== project.slug) {
+            syncedSlugRef.current = project.slug
+            navigate(`/admin/projects/${encodeURIComponent(project.slug)}`, { replace: true })
+          }
         } else {
+          setProjectId(null)
           setForm(EMPTY_FORM)
           setSavedMediaUrls([])
           setSlugLocked(false)
@@ -327,7 +344,7 @@ export default function AdminProjectEditor() {
     return () => {
       active = false
     }
-  }, [id, isNew])
+  }, [routeSlug, isNew, navigate])
 
   const updateField = (key, value) => {
     setForm((prev) => {
@@ -525,6 +542,10 @@ export default function AdminProjectEditor() {
         pushToast('A valid URL slug is required.', 'error')
         return
       }
+      if (cleanSlug === 'new') {
+        pushToast('Slug "new" is reserved. Please choose another slug.', 'error')
+        return
+      }
       if (!isValidOptionalHttpUrl(form.project_url)) {
         pushToast('Website URL must start with http:// or https://.', 'error')
         return
@@ -548,16 +569,18 @@ export default function AdminProjectEditor() {
           cover_image: form.gallery_images[0]?.url || '',
         }
 
-        if (isNew) {
+        if (isNew || !projectId) {
           const created = await createProject(payload, selectedTechIds)
           const persistedUrls = getProjectImages(created).map((item) => item.url)
+          setProjectId(created.id)
           setSavedMediaUrls(persistedUrls)
           setDirty(false)
           pushToast(`Project "${created.title}" created.`)
-          navigate(`/admin/projects/${created.id}`, { replace: true })
+          syncedSlugRef.current = created.slug
+          navigate(`/admin/projects/${encodeURIComponent(created.slug)}`, { replace: true })
         } else {
           const previousUrls = savedMediaUrls
-          const updated = await updateProject(id, payload, selectedTechIds)
+          const updated = await updateProject(projectId, payload, selectedTechIds)
           const updatedGallery = getProjectImages(updated)
           const nextUrls = updatedGallery.map((item) => item.url)
 
@@ -576,6 +599,11 @@ export default function AdminProjectEditor() {
               await deleteManagedMediaByUrl(prevUrl)
             }
           }
+
+          if (updated.slug && updated.slug !== routeSlug) {
+            syncedSlugRef.current = updated.slug
+            navigate(`/admin/projects/${encodeURIComponent(updated.slug)}`, { replace: true })
+          }
           pushToast('Changes saved.')
         }
       } catch (err) {
@@ -584,7 +612,7 @@ export default function AdminProjectEditor() {
         setSaving(false)
       }
     },
-    [form, id, isNew, navigate, pushToast, savedMediaUrls, saving, selectedTechIds, uploading]
+    [form, isNew, navigate, projectId, pushToast, routeSlug, savedMediaUrls, saving, selectedTechIds, uploading]
   )
 
   // Cmd+S / Ctrl+S quick save
@@ -600,10 +628,11 @@ export default function AdminProjectEditor() {
   }, [handleSave])
 
   const handleDeleteCurrent = async () => {
+    if (!projectId) return
     setDeleting(true)
     try {
       await deleteProject({
-        id,
+        id: projectId,
         cover_image: savedMediaUrls[0] || form.gallery_images[0]?.url || '',
         gallery_images: [...new Set([...savedMediaUrls, ...form.gallery_images.map((i) => i.url)])],
       })
@@ -661,7 +690,7 @@ export default function AdminProjectEditor() {
   return (
     <form onSubmit={handleSave} className="space-y-6 pb-12">
       {/* Sticky editor toolbar */}
-      <div className="sticky top-[68px] z-20 rounded-2xl border border-black/[0.08] bg-paper/95 px-4 py-3 shadow-xs backdrop-blur-xl">
+      <div className="sticky top-[68px] z-20 rounded-2xl border border-black/[0.08] bg-paper/95 px-4 py-3 shadow-xs backdrop-blur-xl lg:top-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link

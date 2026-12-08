@@ -213,7 +213,7 @@ export default function AdminTechnologies() {
         {/* Create / Edit Form */}
         <form
           onSubmit={handleSubmit}
-          className="min-w-0 self-start rounded-3xl border border-black/[0.06] bg-paper p-5 sm:p-6 lg:sticky lg:top-20"
+          className="min-w-0 self-start rounded-3xl border border-black/[0.06] bg-paper p-5 sm:p-6 lg:sticky lg:top-6"
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-ink">

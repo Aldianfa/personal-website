@@ -303,6 +303,7 @@ export default function AdminProjects() {
               .filter(Boolean)
             const gallery = getProjectImages(project)
             const coverUrl = gallery[0]?.url || project.cover_image
+            const editPath = `/admin/projects/${encodeURIComponent(project.slug || project.id)}`
             const isBusy = busyIds.has(project.id)
 
             return (
@@ -314,7 +315,7 @@ export default function AdminProjects() {
                 <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:p-5">
                   {/* Thumbnail */}
                   <Link
-                    to={`/admin/projects/${project.id}`}
+                    to={editPath}
                     className="relative flex h-36 w-full shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-surface sm:h-24 sm:w-36"
                   >
                     {coverUrl ? (
@@ -338,7 +339,7 @@ export default function AdminProjects() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
-                        to={`/admin/projects/${project.id}`}
+                        to={editPath}
                         className="truncate text-lg font-semibold tracking-tight text-ink hover:text-accent"
                       >
                         {project.title}
@@ -460,7 +461,7 @@ export default function AdminProjects() {
                     )}
 
                     <Link
-                      to={`/admin/projects/${project.id}`}
+                      to={editPath}
                       className="rounded-full bg-ink px-3.5 py-1 text-xs font-semibold text-white transition hover:bg-ink/85"
                     >
                       Edit
