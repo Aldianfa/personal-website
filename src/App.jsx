@@ -5,6 +5,7 @@ import PageTransition from './components/PageTransition'
 import CommandPalette from './components/CommandPalette'
 import { LanguageProvider } from './components/LanguageProvider'
 import { useLanguage } from './components/languageContext'
+import { SiteSettingsProvider } from './components/SiteSettingsProvider'
 
 const Home = lazy(() => import('./pages/Home'))
 const About = lazy(() => import('./pages/About'))
@@ -105,9 +106,11 @@ function AppShell() {
 function App() {
   return (
     <LanguageProvider>
-      <BrowserRouter>
-        <AppShell />
-      </BrowserRouter>
+      <SiteSettingsProvider>
+        <BrowserRouter>
+          <AppShell />
+        </BrowserRouter>
+      </SiteSettingsProvider>
     </LanguageProvider>
   )
 }

@@ -9,6 +9,7 @@ import AdminAboutExperience from './AdminAboutExperience'
 import AdminAboutEducation from './AdminAboutEducation'
 import AdminAboutAwards from './AdminAboutAwards'
 import AdminAboutTechStack from './AdminAboutTechStack'
+import AdminSiteSettings from './AdminSiteSettings'
 
 export default function AdminRoutes() {
   return (
@@ -31,6 +32,7 @@ export default function AdminRoutes() {
           <Route path="about/education" element={<AdminAboutEducation />} />
           <Route path="about/awards" element={<AdminAboutAwards />} />
           <Route path="about/tech-stack" element={<AdminAboutTechStack />} />
+          <Route path="settings" element={<AdminSiteSettings />} />
         </Route>
         <Route path="*" element={<Navigate to="/admin/projects" replace />} />
       </Routes>

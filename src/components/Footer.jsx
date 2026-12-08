@@ -2,10 +2,14 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useLanguage } from './languageContext'
+import { useSiteSettings } from './siteSettingsContext'
+import { getCvDownloadUrl } from '../lib/siteSettings'
 
 export default function Footer() {
   const { t } = useLanguage()
+  const { settings } = useSiteSettings()
   const f = t.footer
+  const cvDownloadUrl = getCvDownloadUrl(settings.cv_url, settings.cv_filename)
   const [copied, setCopied] = useState(false)
   const [currentTime, setCurrentTime] = useState('')
 
@@ -28,7 +32,7 @@ export default function Footer() {
   }, [])
 
   const copyEmail = () => {
-    navigator.clipboard.writeText('hi@izzul.dev')
+    navigator.clipboard.writeText(settings.email)
     setCopied(true)
     setTimeout(() => setCopied(false), 2200)
   }
@@ -75,7 +79,7 @@ export default function Footer() {
                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
               </svg>
-              <span>hi@izzul.dev</span>
+              <span>{settings.email}</span>
               <AnimatePresence>
                 {copied && (
                   <motion.span
@@ -91,7 +95,7 @@ export default function Footer() {
             </button>
 
             <a
-              href="mailto:hi@izzul.dev"
+              href={`mailto:${settings.email}`}
               className="flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-medium text-white transition hover:bg-ink/85 active:scale-95"
             >
               <span>{f.sendEmail}</span>
@@ -145,32 +149,62 @@ export default function Footer() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">{f.connect}</p>
             <ul className="mt-3 space-y-2 text-sm">
+              {settings.linkedin_url && (
+                <li>
+                  <a
+                    href={settings.linkedin_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-ink/80 transition hover:text-accent"
+                  >
+                    <span>LinkedIn</span>
+                    <span className="text-xs text-muted">↗</span>
+                  </a>
+                </li>
+              )}
+              {settings.github_url && (
+                <li>
+                  <a
+                    href={settings.github_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-ink/80 transition hover:text-accent"
+                  >
+                    <span>GitHub</span>
+                    <span className="text-xs text-muted">↗</span>
+                  </a>
+                </li>
+              )}
+              {settings.instagram_url && (
+                <li>
+                  <a
+                    href={settings.instagram_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-ink/80 transition hover:text-accent"
+                  >
+                    <span>Instagram</span>
+                    <span className="text-xs text-muted">↗</span>
+                  </a>
+                </li>
+              )}
+              {settings.x_url && (
+                <li>
+                  <a
+                    href={settings.x_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-ink/80 transition hover:text-accent"
+                  >
+                    <span>X / Twitter</span>
+                    <span className="text-xs text-muted">↗</span>
+                  </a>
+                </li>
+              )}
               <li>
                 <a
-                  href="https://linkedin.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-ink/80 transition hover:text-accent"
-                >
-                  <span>LinkedIn</span>
-                  <span className="text-xs text-muted">↗</span>
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://github.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-ink/80 transition hover:text-accent"
-                >
-                  <span>GitHub</span>
-                  <span className="text-xs text-muted">↗</span>
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/cv.pdf"
-                  download="Izzul_CV.pdf"
+                  href={cvDownloadUrl}
+                  download={settings.cv_filename}
                   className="inline-flex items-center gap-1.5 text-ink/80 transition hover:text-accent"
                 >
                   <span>{f.resumePdf}</span>

@@ -2,9 +2,12 @@ import { useState, useEffect, useRef, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useLanguage } from './languageContext'
+import { useSiteSettings } from './siteSettingsContext'
+import { getCvDownloadUrl } from '../lib/siteSettings'
 
 export default function CommandPalette() {
   const { toggleLang, t } = useLanguage()
+  const { settings } = useSiteSettings()
   const p = t.palette
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -117,8 +120,8 @@ export default function CommandPalette() {
       ),
       action: () => {
         const link = document.createElement('a')
-        link.href = '/cv.pdf'
-        link.download = 'Izzul_CV.pdf'
+        link.href = getCvDownloadUrl(settings.cv_url, settings.cv_filename)
+        link.download = settings.cv_filename
         link.click()
         showToast(p.cvToast)
       },
@@ -127,7 +130,7 @@ export default function CommandPalette() {
       id: 'act-copy-email',
       category: p.catActions,
       title: p.emailTitle,
-      description: 'hi@izzul.dev',
+      description: settings.email,
       icon: (
         <svg className="h-4 w-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
@@ -135,35 +138,43 @@ export default function CommandPalette() {
         </svg>
       ),
       action: () => {
-        navigator.clipboard.writeText('hi@izzul.dev')
+        navigator.clipboard.writeText(settings.email)
         showToast(p.emailToast)
       },
     },
-    {
-      id: 'act-linkedin',
-      category: p.catSocials,
-      title: p.linkedinTitle,
-      description: p.linkedinDesc,
-      icon: (
-        <svg className="h-4 w-4 text-[#0077b5]" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 10.9v8.37H9.2V10.9H6.46M7.83 6.25a1.65 1.65 0 1 0 0 3.3 1.65 1.65 0 0 0 0-3.3Z" />
-        </svg>
-      ),
-      action: () => window.open('https://linkedin.com', '_blank', 'noopener,noreferrer'),
-    },
-    {
-      id: 'act-github',
-      category: p.catSocials,
-      title: p.githubTitle,
-      description: p.githubDesc,
-      icon: (
-        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.1-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z" />
-        </svg>
-      ),
-      action: () => window.open('https://github.com', '_blank', 'noopener,noreferrer'),
-    },
-  ], [navigate, p, toggleLang])
+    ...(settings.linkedin_url
+      ? [
+          {
+            id: 'act-linkedin',
+            category: p.catSocials,
+            title: p.linkedinTitle,
+            description: p.linkedinDesc,
+            icon: (
+              <svg className="h-4 w-4 text-[#0077b5]" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 10.9v8.37H9.2V10.9H6.46M7.83 6.25a1.65 1.65 0 1 0 0 3.3 1.65 1.65 0 0 0 0-3.3Z" />
+              </svg>
+            ),
+            action: () => window.open(settings.linkedin_url, '_blank', 'noopener,noreferrer'),
+          },
+        ]
+      : []),
+    ...(settings.github_url
+      ? [
+          {
+            id: 'act-github',
+            category: p.catSocials,
+            title: p.githubTitle,
+            description: p.githubDesc,
+            icon: (
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.1-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z" />
+              </svg>
+            ),
+            action: () => window.open(settings.github_url, '_blank', 'noopener,noreferrer'),
+          },
+        ]
+      : []),
+  ], [navigate, p, settings, toggleLang])
 
   const showToast = (msg) => {
     setToastMessage(msg)

@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { getAllStories, getFeaturedProject } from '../lib/queries'
 import { localizeProject } from '../lib/i18n'
+import { getCvDownloadUrl } from '../lib/siteSettings'
 import { useLanguage } from '../components/languageContext'
+import { useSiteSettings } from '../components/siteSettingsContext'
 import NavBar from '../components/NavBar'
 import SpotifyCard from '../components/SpotifyCard'
 import JourneyPhotoStack from '../components/JourneyPhotoStack'
@@ -206,7 +208,9 @@ function TechFocusCard({ h }) {
 
 function Home() {
   const { lang, t } = useLanguage()
+  const { settings } = useSiteSettings()
   const h = t.home
+  const cvDownloadUrl = getCvDownloadUrl(settings.cv_url, settings.cv_filename)
   const [stories, setStories] = useState([])
   const [featuredProject, setFeaturedProject] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -346,7 +350,7 @@ function Home() {
 
           {/* 3. Small Status 1 (LinkedIn): Col 3, Row 1 */}
           <BentoCard
-            href="https://www.linkedin.com/in/izzul"
+            href={settings.linkedin_url || 'https://www.linkedin.com'}
             target="_blank"
             delay={0.1}
             className="lg:col-start-3 lg:row-start-1"
@@ -479,8 +483,8 @@ function Home() {
 
           {/* 6. Download CTA: Col 1, Row 3 */}
           <BentoCard
-            href="/cv.pdf"
-            download="CV-Izzul.pdf"
+            href={cvDownloadUrl}
+            download={settings.cv_filename}
             delay={0.25}
             className="lg:col-start-1 lg:row-start-3"
             cardClassName="transition-all duration-700 ease-out hover:shadow-[0_24px_60px_rgba(199,210,254,0.5)]"

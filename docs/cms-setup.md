@@ -8,6 +8,7 @@ The built-in CMS manages **Projects** (`/work`, `/work/:slug`) and **Technologie
    - Open your Supabase Dashboard → **SQL Editor**.
    - Paste and run [cms-setup.sql](sql/cms-setup.sql) (Projects, Technologies & Storage).
    - Paste and run [about-cms-setup.sql](sql/about-cms-setup.sql) (Work Experience, Education, Awards & Tech Stack for `/about`, with initial seed data).
+   - Paste and run [site-settings-cms-setup.sql](sql/site-settings-cms-setup.sql) (CV/Resume PDF upload bucket & Contact/Social links).
    - *(Optional)* To lock admin writes to your exact email address, edit the `is_cms_admin()` function in the script before running it.
 
 2. **Create your admin account & lock down sign-ups**

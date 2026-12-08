@@ -1,9 +1,11 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useLanguage } from './languageContext'
+import { useSiteSettings } from './siteSettingsContext'
 
 function NavBar() {
   const location = useLocation()
   const { lang, setLang, t } = useLanguage()
+  const { settings } = useSiteSettings()
   const linkBase = 'shrink-0 rounded-full px-2 py-2 sm:px-3 font-semibold transition duration-300 ease-out md:px-4'
   const mutedLink = `${linkBase} text-ink/45 hover:bg-white/45 hover:text-ink`
   const activeLink = `${linkBase} flex items-center gap-2 bg-white/55 text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_8px_24px_rgba(29,29,31,0.08)]`
@@ -53,7 +55,7 @@ function NavBar() {
           {t.nav.stories}
         </Link>
         <a
-          href="mailto:hi@izzul.dev"
+          href={`mailto:${settings.email}`}
           className={mutedLink}
         >
           {t.nav.contact}
