@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { AdminToastContext, useAdminAuth } from './adminContexts'
+import { useSiteSettings } from '../siteSettingsContext'
+import { CmsAppIcon, SidebarNavIcon } from '../../lib/cmsIcons'
 
 const SIDEBAR_STORAGE_KEY = 'izzul-cms-sidebar-collapsed'
 
@@ -8,159 +10,31 @@ const NAV_GROUPS = [
   {
     label: 'Work',
     items: [
-      {
-        to: '/admin/projects',
-        label: 'Projects',
-        icon: (
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-4 w-4 shrink-0"
-          >
-            <rect x="2" y="7" width="20" height="14" rx="2" />
-            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-          </svg>
-        ),
-      },
-      {
-        to: '/admin/technologies',
-        label: 'Project Tools',
-        icon: (
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-4 w-4 shrink-0"
-          >
-            <polygon points="12 2 2 7 12 12 22 7 12 2" />
-            <polyline points="2 17 12 22 22 17" />
-            <polyline points="2 12 12 17 22 12" />
-          </svg>
-        ),
-      },
+      { to: '/admin/projects', label: 'Projects', iconName: 'projects' },
+      { to: '/admin/technologies', label: 'Project Tools', iconName: 'technologies' },
     ],
   },
   {
     label: 'About Page',
     items: [
-      {
-        to: '/admin/about/experience',
-        label: 'Work Experience',
-        icon: (
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-4 w-4 shrink-0"
-          >
-            <path d="M8 21h8M12 17v4M4 5h16a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1Z" />
-          </svg>
-        ),
-      },
-      {
-        to: '/admin/about/education',
-        label: 'Education',
-        icon: (
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-4 w-4 shrink-0"
-          >
-            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-            <path d="M6 12v5c3 3 9 3 12 0v-5" />
-          </svg>
-        ),
-      },
-      {
-        to: '/admin/about/awards',
-        label: 'Awards',
-        icon: (
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-4 w-4 shrink-0"
-          >
-            <circle cx="12" cy="8" r="6" />
-            <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
-          </svg>
-        ),
-      },
-      {
-        to: '/admin/about/tech-stack',
-        label: 'Tech Stack',
-        icon: (
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-4 w-4 shrink-0"
-          >
-            <polyline points="16 18 22 12 16 6" />
-            <polyline points="8 6 2 12 8 18" />
-          </svg>
-        ),
-      },
+      { to: '/admin/about/experience', label: 'Work Experience', iconName: 'experience' },
+      { to: '/admin/about/education', label: 'Education', iconName: 'education' },
+      { to: '/admin/about/awards', label: 'Awards', iconName: 'awards' },
+      { to: '/admin/about/tech-stack', label: 'Tech Stack', iconName: 'techStack' },
     ],
   },
   {
     label: 'Settings',
     items: [
-      {
-        to: '/admin/settings',
-        label: 'CV & Social Links',
-        icon: (
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-4 w-4 shrink-0"
-          >
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-            <line x1="12" y1="18" x2="12" y2="12" />
-            <polyline points="9 15 12 18 15 15" />
-          </svg>
-        ),
-      },
+      { to: '/admin/settings', label: 'CV & Social Links', iconName: 'settings' },
     ],
   },
 ]
 
 const EXTERNAL_LINKS = [
-  { to: '/work', label: 'Live Work', short: 'W' },
-  { to: '/about', label: 'Live About', short: 'A' },
-  { to: '/', label: 'Portfolio Home', short: 'H' },
+  { to: '/work', label: 'Live Work', iconName: 'liveWork' },
+  { to: '/about', label: 'Live About', iconName: 'liveAbout' },
+  { to: '/', label: 'Portfolio Home', iconName: 'liveHome' },
 ]
 
 function getInitialCollapsed() {
@@ -173,15 +47,18 @@ function getInitialCollapsed() {
 
 function SidebarContent({
   user,
+  appearance,
   signingOut,
   onSignOut,
   onNavigate,
   collapsed = false,
   onToggleCollapse,
 }) {
+  const iconStyle = appearance?.sidebar_icon_style || 'duotone'
+
   const navItemClass = ({ isActive }) =>
     `flex items-center rounded-xl text-sm font-medium transition-colors ${
-      collapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2.5'
+      collapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2'
     } ${
       isActive
         ? 'bg-ink text-white shadow-xs'
@@ -199,18 +76,18 @@ function SidebarContent({
         <Link
           to="/admin/projects"
           onClick={onNavigate}
-          title={collapsed ? 'Studio CMS' : undefined}
+          title={collapsed ? appearance?.app_name || 'Studio CMS' : undefined}
           className="flex min-w-0 items-center gap-3"
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-ink text-xs font-bold text-white shadow-xs">
-            IZ
-          </span>
+          <CmsAppIcon appearance={appearance} size="md" />
           {!collapsed && (
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold tracking-tight text-ink">
-                Studio CMS
+                {appearance?.app_name || 'Studio CMS'}
               </p>
-              <p className="truncate text-[11px] text-muted">izzul-story-site</p>
+              <p className="truncate text-[11px] text-muted">
+                {appearance?.app_subtitle || 'izzul-story-site'}
+              </p>
             </div>
           )}
         </Link>
@@ -272,8 +149,17 @@ function SidebarContent({
                   aria-label={collapsed ? item.label : undefined}
                   className={navItemClass}
                 >
-                  {item.icon}
-                  {!collapsed && <span className="truncate">{item.label}</span>}
+                  {({ isActive }) => (
+                    <>
+                      <SidebarNavIcon
+                        name={item.iconName}
+                        style={iconStyle}
+                        active={isActive}
+                        collapsed={collapsed}
+                      />
+                      {!collapsed && <span className="truncate">{item.label}</span>}
+                    </>
+                  )}
                 </NavLink>
               ))}
             </div>
@@ -299,18 +185,22 @@ function SidebarContent({
                 title={collapsed ? `${link.label} ↗` : undefined}
                 aria-label={collapsed ? link.label : undefined}
                 className={`flex items-center rounded-xl text-sm font-medium text-ink/65 transition-colors hover:bg-surface hover:text-ink ${
-                  collapsed ? 'justify-center px-2 py-2' : 'justify-between px-3 py-2'
+                  collapsed ? 'justify-center px-2 py-2.5' : 'justify-between gap-2 px-3 py-2'
                 }`}
               >
-                {collapsed ? (
-                  <span className="text-xs font-semibold">{link.short}&#8599;</span>
-                ) : (
-                  <>
-                    <span className="truncate">{link.label}</span>
-                    <span aria-hidden="true" className="text-xs text-muted">
-                      &#8599;
-                    </span>
-                  </>
+                <span className="flex min-w-0 items-center gap-3">
+                  <SidebarNavIcon
+                    name={link.iconName}
+                    style={iconStyle}
+                    active={false}
+                    collapsed={collapsed}
+                  />
+                  {!collapsed && <span className="truncate">{link.label}</span>}
+                </span>
+                {!collapsed && (
+                  <span aria-hidden="true" className="text-xs text-muted">
+                    &#8599;
+                  </span>
                 )}
               </Link>
             ))}
@@ -369,6 +259,8 @@ function SidebarContent({
 
 export default function AdminLayout() {
   const { user, signOut } = useAdminAuth()
+  const { settings } = useSiteSettings()
+  const appearance = settings.cms_appearance
   const navigate = useNavigate()
   const [signingOut, setSigningOut] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -461,6 +353,7 @@ export default function AdminLayout() {
         >
           <SidebarContent
             user={user}
+            appearance={appearance}
             signingOut={signingOut}
             onSignOut={handleSignOut}
             collapsed={sidebarCollapsed}
@@ -486,6 +379,7 @@ export default function AdminLayout() {
               </button>
               <SidebarContent
                 user={user}
+                appearance={appearance}
                 signingOut={signingOut}
                 onSignOut={handleSignOut}
                 onNavigate={() => setMobileMenuOpen(false)}
@@ -521,10 +415,8 @@ export default function AdminLayout() {
                 to="/admin/projects"
                 className="flex items-center gap-2 text-sm font-semibold tracking-tight text-ink"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-ink text-xs font-bold text-white">
-                  IZ
-                </span>
-                <span>Studio CMS</span>
+                <CmsAppIcon appearance={appearance} size="sm" />
+                <span>{appearance?.app_name || 'Studio CMS'}</span>
               </Link>
             </div>
 

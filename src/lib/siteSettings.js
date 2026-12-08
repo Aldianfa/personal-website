@@ -1,7 +1,15 @@
 import { supabase } from '../supabaseClient'
+import {
+  DEFAULT_CMS_APPEARANCE,
+  normalizeCmsAppearance,
+  readCachedCmsAppearance,
+  writeCachedCmsAppearance,
+} from './cmsAppearancePresets'
 
 export const DOCUMENTS_BUCKET = 'portfolio-documents'
+export const BRANDING_BUCKET = 'portfolio-media'
 export const MAX_CV_BYTES = 10 * 1024 * 1024 // 10 MB
+export const MAX_LOGO_BYTES = 2 * 1024 * 1024 // 2 MB
 
 function isValidOptionalHttpUrl(value) {
   const trimmed = String(value || '').trim()
@@ -33,6 +41,7 @@ export const DEFAULT_SITE_SETTINGS = {
   github_url: 'https://github.com',
   instagram_url: '',
   x_url: '',
+  cms_appearance: DEFAULT_CMS_APPEARANCE,
 }
 
 function extractDocumentPathFromUrl(publicUrl) {
@@ -81,7 +90,25 @@ export function getCvDownloadUrl(cvUrl, filename = 'CV-Izzul.pdf') {
 }
 
 export function mergeSiteSettings(row) {
-  if (!row || typeof row !== 'object') return { ...DEFAULT_SITE_SETTINGS }
+  const cachedAppearance = readCachedCmsAppearance()
+  if (!row || typeof row !== 'object') {
+    return {
+      ...DEFAULT_SITE_SETTINGS,
+      cms_appearance: cachedAppearance,
+    }
+  }
+  const hasRemoteAppearance =
+    row.cms_appearance &&
+    typeof row.cms_appearance === 'object' &&
+    Object.keys(row.cms_appearance).length > 0
+  const mergedAppearance = hasRemoteAppearance
+    ? normalizeCmsAppearance(row.cms_appearance)
+    : cachedAppearance
+
+  if (hasRemoteAppearance) {
+    writeCachedCmsAppearance(mergedAppearance)
+  }
+
   return {
     id: row.id || 'default',
     email: String(row.email || '').trim() || DEFAULT_SITE_SETTINGS.email,
@@ -92,6 +119,7 @@ export function mergeSiteSettings(row) {
     github_url: String(row.github_url || '').trim(),
     instagram_url: String(row.instagram_url || '').trim(),
     x_url: String(row.x_url || '').trim(),
+    cms_appearance: mergedAppearance,
     updated_at: row.updated_at || null,
   }
 }
@@ -128,6 +156,9 @@ export async function getAdminSiteSettings() {
 }
 
 export async function saveSiteSettings(raw) {
+  const appearance = normalizeCmsAppearance(raw.cms_appearance)
+  writeCachedCmsAppearance(appearance)
+
   const payload = {
     id: 'default',
     email: String(raw.email || '').trim() || null,
@@ -138,13 +169,32 @@ export async function saveSiteSettings(raw) {
     github_url: String(raw.github_url || '').trim() || null,
     instagram_url: String(raw.instagram_url || '').trim() || null,
     x_url: String(raw.x_url || '').trim() || null,
+    cms_appearance: appearance,
   }
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('site_settings')
     .upsert(payload, { onConflict: 'id' })
     .select('*')
     .single()
+
+  // Graceful retry if cms_appearance column is not yet migrated in Supabase
+  if (
+    error &&
+    (error.code === 'PGRST204' ||
+      error.code === '42703' ||
+      String(error.message || '').toLowerCase().includes('cms_appearance'))
+  ) {
+    const fallbackPayload = { ...payload }
+    delete fallbackPayload.cms_appearance
+    const retry = await supabase
+      .from('site_settings')
+      .upsert(fallbackPayload, { onConflict: 'id' })
+      .select('*')
+      .single()
+    data = retry.data ? { ...retry.data, cms_appearance: appearance } : retry.data
+    error = retry.error
+  }
 
   if (error) {
     if (error.code === '42P01' || error.message?.toLowerCase().includes('does not exist')) {
@@ -154,7 +204,43 @@ export async function saveSiteSettings(raw) {
     }
     throw new Error(formatSettingsError(error, 'Failed to save site settings.'))
   }
-  return mergeSiteSettings(data)
+  return mergeSiteSettings({ ...data, cms_appearance: appearance })
+}
+
+export async function uploadCmsBrandLogo(file) {
+  if (!file) throw new Error('No file selected.')
+  const allowed = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml', 'image/avif']
+  if (!allowed.includes(file.type)) {
+    throw new Error('Use PNG, SVG, WebP, JPG, or AVIF for the app logo.')
+  }
+  if (file.size > MAX_LOGO_BYTES) {
+    throw new Error('Logo file is too large. Maximum size is 2 MB.')
+  }
+
+  const extMap = {
+    'image/png': 'png',
+    'image/jpeg': 'jpg',
+    'image/webp': 'webp',
+    'image/svg+xml': 'svg',
+    'image/avif': 'avif',
+  }
+  const ext = extMap[file.type] || 'png'
+  const filePath = `branding/app-icon-${Date.now()}.${ext}`
+
+  const { error: uploadError } = await supabase.storage
+    .from(BRANDING_BUCKET)
+    .upload(filePath, file, {
+      cacheControl: '3600',
+      contentType: file.type,
+      upsert: false,
+    })
+
+  if (uploadError) {
+    throw new Error(formatSettingsError(uploadError, 'Failed to upload app logo.'))
+  }
+
+  const { data } = supabase.storage.from(BRANDING_BUCKET).getPublicUrl(filePath)
+  return { publicUrl: data.publicUrl, path: filePath }
 }
 
 export async function uploadCvPdf(file) {

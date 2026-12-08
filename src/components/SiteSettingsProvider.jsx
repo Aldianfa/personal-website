@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DEFAULT_SITE_SETTINGS, getSiteSettings } from '../lib/siteSettings'
+import {
+  normalizeCmsAppearance,
+  readCachedCmsAppearance,
+  writeCachedCmsAppearance,
+} from '../lib/cmsAppearancePresets'
 import { SiteSettingsContext } from './siteSettingsContext'
 
 export function SiteSettingsProvider({ children }) {
-  const [settings, setSettings] = useState(DEFAULT_SITE_SETTINGS)
+  const [settings, setSettings] = useState(() => ({
+    ...DEFAULT_SITE_SETTINGS,
+    cms_appearance: readCachedCmsAppearance(),
+  }))
 
   const refreshSettings = useCallback(async () => {
     try {
@@ -12,6 +20,15 @@ export function SiteSettingsProvider({ children }) {
     } catch {
       // Keep current/default settings on error
     }
+  }, [])
+
+  const previewCmsAppearance = useCallback((nextAppearance) => {
+    const normalized = normalizeCmsAppearance(nextAppearance)
+    writeCachedCmsAppearance(normalized)
+    setSettings((prev) => ({
+      ...prev,
+      cms_appearance: normalized,
+    }))
   }, [])
 
   useEffect(() => {
@@ -27,8 +44,8 @@ export function SiteSettingsProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ settings, refreshSettings }),
-    [settings, refreshSettings]
+    () => ({ settings, refreshSettings, previewCmsAppearance }),
+    [settings, refreshSettings, previewCmsAppearance]
   )
 
   return (

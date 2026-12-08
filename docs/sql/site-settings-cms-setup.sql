@@ -33,9 +33,14 @@ create table if not exists public.site_settings (
   github_url text,
   instagram_url text,
   x_url text,
+  cms_appearance jsonb not null default '{}'::jsonb,
   created_at timestamp with time zone default now(),
   updated_at timestamp with time zone default now()
 );
+
+-- Ensure cms_appearance column exists if table was created earlier
+alter table public.site_settings
+  add column if not exists cms_appearance jsonb not null default '{}'::jsonb;
 
 drop trigger if exists trg_site_settings_updated_at on public.site_settings;
 create trigger trg_site_settings_updated_at

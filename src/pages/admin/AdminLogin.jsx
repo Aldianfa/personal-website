@@ -2,9 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { signInAdmin } from '../../lib/adminQueries'
 import { useAdminAuth } from '../../components/admin/adminContexts'
+import { useSiteSettings } from '../../components/siteSettingsContext'
+import { CmsAppIcon } from '../../lib/cmsIcons'
 
 export default function AdminLogin() {
   const { session, loading: authLoading } = useAdminAuth()
+  const { settings } = useSiteSettings()
+  const appearance = settings.cms_appearance
   const navigate = useNavigate()
   const location = useLocation()
   const redirectTo = location.state?.from?.pathname || '/admin/projects'
@@ -49,10 +53,12 @@ export default function AdminLogin() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-surface/60 px-4 py-12 text-ink">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-ink text-sm font-bold text-white shadow-sm">
-            IZ
+          <div className="mb-4 flex justify-center">
+            <CmsAppIcon appearance={appearance} size="lg" />
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight">Studio CMS</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {appearance?.app_name || 'Studio CMS'}
+          </h1>
           <p className="mt-1.5 text-sm text-muted">
             Sign in with your Supabase admin account to manage work &amp; technologies.
           </p>

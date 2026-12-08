@@ -8,8 +8,16 @@ import {
   isManagedDocumentUrl,
   isValidCvUrl,
   saveSiteSettings,
+  uploadCmsBrandLogo,
   uploadCvPdf,
 } from '../../lib/siteSettings'
+import {
+  APP_ICON_BG_STYLES,
+  APP_ICON_PRESETS,
+  DEFAULT_CMS_APPEARANCE,
+  SIDEBAR_ICON_STYLES,
+} from '../../lib/cmsAppearancePresets'
+import { CmsAppIcon, SidebarNavIcon } from '../../lib/cmsIcons'
 import { useAdminToast } from '../../components/admin/adminContexts'
 import { useSiteSettings } from '../../components/siteSettingsContext'
 
@@ -31,7 +39,7 @@ function extractFileLabel(url) {
 
 export default function AdminSiteSettings() {
   const { pushToast } = useAdminToast()
-  const { refreshSettings } = useSiteSettings()
+  const { refreshSettings, previewCmsAppearance } = useSiteSettings()
 
   const [form, setForm] = useState(DEFAULT_SITE_SETTINGS)
   const [savedCvUrl, setSavedCvUrl] = useState('')
@@ -40,10 +48,12 @@ export default function AdminSiteSettings() {
   const [attempt, setAttempt] = useState(0)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [uploadingLogo, setUploadingLogo] = useState(false)
   const [dragActive, setDragActive] = useState(false)
   const [dirty, setDirty] = useState(false)
 
   const fileInputRef = useRef(null)
+  const logoInputRef = useRef(null)
   const sessionUploadedCvUrlsRef = useRef(new Set())
 
   useEffect(() => {
@@ -93,6 +103,50 @@ export default function AdminSiteSettings() {
   const updateField = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }))
     setDirty(true)
+  }
+
+  const updateAppearance = (key, value) => {
+    setForm((prev) => {
+      const nextAppearance = {
+        ...DEFAULT_CMS_APPEARANCE,
+        ...(prev.cms_appearance || {}),
+        [key]: value,
+      }
+      previewCmsAppearance(nextAppearance)
+      return {
+        ...prev,
+        cms_appearance: nextAppearance,
+      }
+    })
+    setDirty(true)
+  }
+
+  const handleUploadBrandLogo = async (file) => {
+    if (!file) return
+    setUploadingLogo(true)
+    try {
+      const { publicUrl } = await uploadCmsBrandLogo(file)
+      setForm((prev) => {
+        const nextAppearance = {
+          ...DEFAULT_CMS_APPEARANCE,
+          ...(prev.cms_appearance || {}),
+          app_icon_type: 'custom',
+          app_icon_url: publicUrl,
+        }
+        previewCmsAppearance(nextAppearance)
+        return {
+          ...prev,
+          cms_appearance: nextAppearance,
+        }
+      })
+      setDirty(true)
+      pushToast('App logo uploaded. Click "Save Settings" to persist.')
+    } catch (err) {
+      pushToast(err.message || 'Failed to upload logo.', 'error')
+    } finally {
+      setUploadingLogo(false)
+      if (logoInputRef.current) logoInputRef.current.value = ''
+    }
   }
 
   const handleUploadCv = async (file) => {
@@ -150,6 +204,10 @@ export default function AdminSiteSettings() {
           return
         }
       }
+      if (!isValidOptionalHttpUrl(form.cms_appearance?.app_icon_url)) {
+        pushToast('Custom App Logo URL must start with http:// or https://.', 'error')
+        return
+      }
 
       setSaving(true)
       try {
@@ -191,6 +249,7 @@ export default function AdminSiteSettings() {
 
   const downloadHref = getCvDownloadUrl(form.cv_url, form.cv_filename)
   const previewHref = form.cv_url?.trim() || '/cv.pdf'
+  const appearance = { ...DEFAULT_CMS_APPEARANCE, ...(form.cms_appearance || {}) }
 
   return (
     <form onSubmit={handleSave} className="space-y-6 pb-12">
@@ -490,6 +549,187 @@ export default function AdminSiteSettings() {
                   placeholder="https://x.com/username"
                   className={inputBase}
                 />
+              </div>
+            </div>
+          </section>
+
+          {/* Bottom full-width: CMS Sidebar & App Icon Appearance */}
+          <section className="min-w-0 space-y-6 rounded-3xl border border-black/[0.06] bg-paper p-5 sm:p-6 lg:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-ink">
+                  CMS Appearance &amp; Icons
+                </h2>
+                <p className="mt-0.5 text-xs text-muted">
+                  Customize the app emblem and sidebar icon style — changes preview live in the sidebar immediately.
+                </p>
+              </div>
+              <div className="flex items-center gap-2.5 rounded-2xl border border-black/[0.06] bg-surface/60 px-3.5 py-2">
+                <CmsAppIcon appearance={appearance} size="md" />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-ink">
+                    {appearance.app_name}
+                  </p>
+                  <p className="truncate text-[10px] text-muted">
+                    {appearance.app_subtitle}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              {/* Sidebar Icon Style */}
+              <div className="space-y-3">
+                <p className={labelBase}>Sidebar Icon Style</p>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {SIDEBAR_ICON_STYLES.map((styleOpt) => {
+                    const selected = appearance.sidebar_icon_style === styleOpt.id
+                    return (
+                      <button
+                        key={styleOpt.id}
+                        type="button"
+                        onClick={() => updateAppearance('sidebar_icon_style', styleOpt.id)}
+                        className={`flex cursor-pointer flex-col items-start gap-2.5 rounded-2xl border p-3.5 text-left transition ${
+                          selected
+                            ? 'border-accent bg-accent/[0.05] ring-2 ring-accent/15'
+                            : 'border-black/[0.08] bg-surface/40 hover:border-black/15 hover:bg-surface/70'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          {['projects', 'experience', 'awards', 'settings'].map((iconName) => (
+                            <SidebarNavIcon
+                              key={iconName}
+                              name={iconName}
+                              style={styleOpt.id}
+                              active={false}
+                              collapsed={false}
+                            />
+                          ))}
+                        </div>
+                        <div>
+                          <p className="text-xs font-semibold text-ink">{styleOpt.label}</p>
+                          <p className="mt-0.5 text-[11px] leading-snug text-muted">
+                            {styleOpt.description}
+                          </p>
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* System / App Icon */}
+              <div className="space-y-4">
+                <div>
+                  <p className={labelBase}>System / App Icon</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {APP_ICON_PRESETS.map((preset) => {
+                      const selected = appearance.app_icon_type === preset.id
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => updateAppearance('app_icon_type', preset.id)}
+                          className={`flex cursor-pointer flex-col items-center gap-2 rounded-2xl border px-2 py-3 text-center transition ${
+                            selected
+                              ? 'border-accent bg-accent/[0.05] ring-2 ring-accent/15'
+                              : 'border-black/[0.08] bg-surface/40 hover:border-black/15'
+                          }`}
+                        >
+                          <CmsAppIcon
+                            appearance={{ ...appearance, app_icon_type: preset.id }}
+                            size="md"
+                          />
+                          <span className="text-[11px] font-medium text-ink">
+                            {preset.label}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {appearance.app_icon_type === 'custom' ? (
+                  <div className="space-y-3 rounded-2xl border border-black/[0.06] bg-surface/40 p-3.5">
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml,image/avif"
+                      className="hidden"
+                      onChange={(e) => handleUploadBrandLogo(e.target.files?.[0])}
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-ink">
+                        Upload custom logo (PNG / SVG / WebP)
+                      </span>
+                      <button
+                        type="button"
+                        disabled={uploadingLogo}
+                        onClick={() => logoInputRef.current?.click()}
+                        className="cursor-pointer rounded-full bg-ink px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-ink/85 disabled:opacity-50"
+                      >
+                        {uploadingLogo ? 'Uploading...' : 'Upload Logo'}
+                      </button>
+                    </div>
+                    <input
+                      type="url"
+                      value={appearance.app_icon_url}
+                      onChange={(e) => updateAppearance('app_icon_url', e.target.value)}
+                      placeholder="Or paste logo URL (https://...)"
+                      className={inputBase}
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <p className={labelBase}>App Icon Surface</p>
+                    <div className="flex flex-wrap gap-2">
+                      {APP_ICON_BG_STYLES.map((bg) => (
+                        <button
+                          key={bg.id}
+                          type="button"
+                          onClick={() => updateAppearance('app_icon_style', bg.id)}
+                          className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                            appearance.app_icon_style === bg.id
+                              ? 'border-ink bg-paper text-ink shadow-xs'
+                              : 'border-black/[0.07] bg-surface/50 text-muted hover:text-ink'
+                          }`}
+                        >
+                          <span className={`h-3 w-3 rounded-full ${bg.className}`} />
+                          {bg.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="settings-app-name" className={labelBase}>
+                      CMS App Name
+                    </label>
+                    <input
+                      id="settings-app-name"
+                      type="text"
+                      value={appearance.app_name}
+                      onChange={(e) => updateAppearance('app_name', e.target.value)}
+                      placeholder="Studio CMS"
+                      className={inputBase}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="settings-app-sub" className={labelBase}>
+                      Subtitle
+                    </label>
+                    <input
+                      id="settings-app-sub"
+                      type="text"
+                      value={appearance.app_subtitle}
+                      onChange={(e) => updateAppearance('app_subtitle', e.target.value)}
+                      placeholder="izzul-story-site"
+                      className={inputBase}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           </section>
