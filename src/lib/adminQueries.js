@@ -353,14 +353,41 @@ export async function getAdminProjectBySlugOrId(slugOrId) {
   return null
 }
 
+function isMissingColumnCacheError(error, columnName) {
+  if (!error) return false
+  const msg = String(error.message || '').toLowerCase()
+  return (
+    (error.code === 'PGRST204' || error.code === '42703' || msg.includes('schema cache')) &&
+    msg.includes(columnName.toLowerCase())
+  )
+}
+
 export async function createProject(rawPayload, technologyIds = []) {
   const payload = normalizeProjectPayload(rawPayload)
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('projects')
     .insert(payload)
     .select('*')
     .single()
+
+  if (error && isMissingColumnCacheError(error, 'translations')) {
+    const hasTranslations = Object.keys(payload.translations || {}).length > 0
+    if (hasTranslations) {
+      throw new Error(
+        'Column "translations" is missing in Supabase. Run docs/sql/cms-setup.sql in the Supabase SQL Editor to save Indonesian translations.'
+      )
+    }
+    const fallbackPayload = { ...payload }
+    delete fallbackPayload.translations
+    const retry = await supabase
+      .from('projects')
+      .insert(fallbackPayload)
+      .select('*')
+      .single()
+    data = retry.data
+    error = retry.error
+  }
 
   if (error) {
     throw new Error(formatSupabaseError(error, 'Failed to create project.'))
@@ -376,12 +403,31 @@ export async function createProject(rawPayload, technologyIds = []) {
 export async function updateProject(id, rawPayload, technologyIds = []) {
   const payload = normalizeProjectPayload(rawPayload)
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('projects')
     .update(payload)
     .eq('id', id)
     .select('*')
     .single()
+
+  if (error && isMissingColumnCacheError(error, 'translations')) {
+    const hasTranslations = Object.keys(payload.translations || {}).length > 0
+    if (hasTranslations) {
+      throw new Error(
+        'Column "translations" is missing in Supabase. Run docs/sql/cms-setup.sql in the Supabase SQL Editor to save Indonesian translations.'
+      )
+    }
+    const fallbackPayload = { ...payload }
+    delete fallbackPayload.translations
+    const retry = await supabase
+      .from('projects')
+      .update(fallbackPayload)
+      .eq('id', id)
+      .select('*')
+      .single()
+    data = retry.data
+    error = retry.error
+  }
 
   if (error) {
     throw new Error(formatSupabaseError(error, 'Failed to update project.'))

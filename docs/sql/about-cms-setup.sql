@@ -329,3 +329,6 @@ select * from (
     ('AI Agents', 'Automation & Workflows', 'ai', null, 'purple', '{"id":{"category":"Otomatisasi & Alur Kerja"}}'::jsonb, 7, true)
 ) as v(name, category, icon_key, icon_url, accent_color, translations, sort_order, is_published)
 where not exists (select 1 from public.about_tech_stack);
+
+-- Refresh PostgREST schema cache so new tables are available immediately
+notify pgrst, 'reload schema';

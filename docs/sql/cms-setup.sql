@@ -182,3 +182,6 @@ create policy "CMS admin delete portfolio-media"
   for delete
   to authenticated
   using (bucket_id = 'portfolio-media' and public.is_cms_admin());
+
+-- Refresh PostgREST schema cache so new columns are available immediately
+notify pgrst, 'reload schema';
