@@ -12,77 +12,89 @@ const Work = lazy(() => import('./pages/Work'))
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'))
 const StoryDetail = lazy(() => import('./pages/StoryDetail'))
 const FontPreview = lazy(() => import('./pages/FontPreview'))
+const AdminRoutes = lazy(() => import('./pages/admin/AdminRoutes'))
 
 function AnimatedRoutes() {
   const location = useLocation()
+  const isAdminRoute = location.pathname === '/admin' || location.pathname.startsWith('/admin/')
+
+  if (isAdminRoute) {
+    return (
+      <Routes location={location}>
+        <Route path="/admin/*" element={<AdminRoutes />} />
+      </Routes>
+    )
+  }
 
   return (
-    <AnimatePresence>
-      <Routes location={location}>
-        <Route path="/work/:slug" element={<PageTransition key={location.pathname}><ProjectDetail key={location.pathname} /></PageTransition>} />
-        <Route path="/work" element={<PageTransition key="work"><Work /></PageTransition>} />
-        <Route
-          path="/"
-          element={
-            <PageTransition key="home">
-              <Home />
-            </PageTransition>
-          }
-        />
-        <Route
-          path="/about"
-          element={
-            <PageTransition key="about">
-              <AboutBento />
-            </PageTransition>
-          }
-        />
-        <Route path="/about-bento" element={<Navigate to={`/about${location.search}${location.hash}`} replace />} />
-        <Route path="/about-v2" element={<Navigate to={`/about${location.search}${location.hash}`} replace />} />
-        <Route
-          path="/about-scroll"
-          element={
-            <PageTransition key="about-scroll">
-              <About />
-            </PageTransition>
-          }
-        />
-        <Route
-          path="/stories"
-          element={
-            <PageTransition key="stories">
-              <Stories />
-            </PageTransition>
-          }
-        />
-        <Route
-          path="/story/:slug"
-          element={
-            <PageTransition key={location.pathname}>
-              <StoryDetail />
-            </PageTransition>
-          }
-        />
-        <Route
-          path="/fonts"
-          element={
-            <PageTransition key="fonts">
-              <FontPreview />
-            </PageTransition>
-          }
-        />
-        <Route path="/font-preview" element={<Navigate to="/fonts" replace />} />
-      </Routes>
-    </AnimatePresence>
+    <>
+      <CommandPalette />
+      <AnimatePresence>
+        <Routes location={location}>
+          <Route path="/work/:slug" element={<PageTransition key={location.pathname}><ProjectDetail key={location.pathname} /></PageTransition>} />
+          <Route path="/work" element={<PageTransition key="work"><Work /></PageTransition>} />
+          <Route
+            path="/"
+            element={
+              <PageTransition key="home">
+                <Home />
+              </PageTransition>
+            }
+          />
+          <Route
+            path="/about"
+            element={
+              <PageTransition key="about">
+                <AboutBento />
+              </PageTransition>
+            }
+          />
+          <Route path="/about-bento" element={<Navigate to={`/about${location.search}${location.hash}`} replace />} />
+          <Route path="/about-v2" element={<Navigate to={`/about${location.search}${location.hash}`} replace />} />
+          <Route
+            path="/about-scroll"
+            element={
+              <PageTransition key="about-scroll">
+                <About />
+              </PageTransition>
+            }
+          />
+          <Route
+            path="/stories"
+            element={
+              <PageTransition key="stories">
+                <Stories />
+              </PageTransition>
+            }
+          />
+          <Route
+            path="/story/:slug"
+            element={
+              <PageTransition key={location.pathname}>
+                <StoryDetail />
+              </PageTransition>
+            }
+          />
+          <Route
+            path="/fonts"
+            element={
+              <PageTransition key="fonts">
+                <FontPreview />
+              </PageTransition>
+            }
+          />
+          <Route path="/font-preview" element={<Navigate to="/fonts" replace />} />
+        </Routes>
+      </AnimatePresence>
+    </>
   )
 }
 
 function App() {
   return (
     <BrowserRouter>
-      <CommandPalette />
       <Suspense fallback={<div role="status" className="flex min-h-screen items-center justify-center bg-paper text-sm text-muted">Loading page...</div>}>
-      <AnimatedRoutes />
+        <AnimatedRoutes />
       </Suspense>
     </BrowserRouter>
   )

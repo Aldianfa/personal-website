@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import NavBar from '../components/NavBar'
+import ProjectImageSlider from '../components/ProjectImageSlider'
 import './Work.css'
 import { getAllProjects } from '../lib/queries'
+import { getProjectImages } from '../lib/projectMedia'
 
 const MotionLink = motion.create(Link)
 
@@ -21,10 +23,10 @@ function externalUrl(value) {
 }
 
 function ProjectCard({ project, index }) {
-  const [failedImage, setFailedImage] = useState(false)
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const reduceMotion = useReducedMotion()
+  const images = getProjectImages(project)
   const liveUrl = externalUrl(project.project_url)
   const githubUrl = externalUrl(project.github_url)
   const primaryUrl = project.slug ? `/work/${encodeURIComponent(project.slug)}` : null
@@ -70,16 +72,20 @@ function ProjectCard({ project, index }) {
       <motion.div
         className="work-preview"
       >
-        {project.cover_image && !failedImage ? <img
-          src={project.cover_image} alt={`${project.title} preview`}
-          loading={index < 2 ? 'eager' : 'lazy'} decoding="async"
-          onError={() => setFailedImage(true)}
-
-        /> : <div className="work-preview-empty">
-          <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="8" y="12" width="48" height="40" rx="6" /><path d="M8 23h48M15 18h2m4 0h2M18 43l10-10 8 7 6-5 6 8" /></svg>
-          <span className="text-xs text-muted">Preview coming soon</span>
-        </div>}
-        {liveUrl && githubUrl && <a href={githubUrl} target="_blank" rel="noopener noreferrer" className={`work-source ${focusStyle}`} aria-label={`${project.title} source code (opens in a new tab)`}>Source code</a>}
+        <ProjectImageSlider
+          images={images}
+          title={project.title}
+          variant="card"
+          eager={index < 2}
+          intervalMs={4200 + (index % 3) * 700}
+          emptyFallback={
+            <div className="work-preview-empty">
+              <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="8" y="12" width="48" height="40" rx="6" /><path d="M8 23h48M15 18h2m4 0h2M18 43l10-10 8 7 6-5 6 8" /></svg>
+              <span className="text-xs text-muted">Preview coming soon</span>
+            </div>
+          }
+        />
+        {liveUrl && githubUrl && <a href={githubUrl} target="_blank" rel="noopener noreferrer" className={`work-source z-10 ${focusStyle}`} aria-label={`${project.title} source code (opens in a new tab)`}>Source code</a>}
       </motion.div>
     </motion.article>
   )

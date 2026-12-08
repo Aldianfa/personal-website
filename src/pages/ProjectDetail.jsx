@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import NavBar from '../components/NavBar'
+import ProjectImageSlider from '../components/ProjectImageSlider'
 import { getAllProjects } from '../lib/queries'
+import { getProjectImages } from '../lib/projectMedia'
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent'
 
@@ -19,7 +21,6 @@ export default function ProjectDetail() {
   const [projects, setProjects] = useState([])
   const [status, setStatus] = useState('loading')
   const [attempt, setAttempt] = useState(0)
-  const [imageFailed, setImageFailed] = useState(false)
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
@@ -39,6 +40,7 @@ export default function ProjectDetail() {
   const navigable = ordered.filter((item) => item.slug)
   const next = project && navigable.length > 1 ? navigable[(navigable.findIndex((item) => item.id === project.id) + 1) % navigable.length] : null
   const technologies = [...new Set((project?.project_technologies || []).map((item) => item.technologies?.name).filter(Boolean))]
+  const projectImages = getProjectImages(project)
   const liveUrl = safeUrl(project?.project_url)
   const githubUrl = safeUrl(project?.github_url)
 
@@ -66,9 +68,18 @@ export default function ProjectDetail() {
                       {(liveUrl || githubUrl) && <div className="flex flex-wrap gap-3">{liveUrl && <a href={liveUrl} target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-semibold text-white hover:bg-accent/85 ${focus}`}>Visit Website <span className="ml-2" aria-hidden="true">&#8599;</span><span className="sr-only"> (opens in a new tab)</span></a>}{githubUrl && <a href={githubUrl} target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 items-center rounded-full bg-surface px-5 text-sm font-semibold hover:bg-ink/10 ${focus}`}>Source code <span className="ml-2" aria-hidden="true">&#8599;</span><span className="sr-only"> (opens in a new tab)</span></a>}</div>}
                     </div>
                   </header>
-                  <figure className="flex min-h-56 items-center justify-center overflow-hidden rounded-[2rem] bg-surface p-5 md:p-8">
-                    {project.cover_image && !imageFailed ? <img src={project.cover_image} alt={`${project.title} preview`} onError={() => setImageFailed(true)} className="max-h-[32rem] w-full rounded-xl object-contain" /> : <figcaption className="py-14 text-center text-sm text-muted">Project preview coming soon.</figcaption>}
-                  </figure>
+                  <ProjectImageSlider
+                    key={project.id}
+                    images={projectImages}
+                    title={project.title}
+                    variant="detail"
+                    intervalMs={4500}
+                    emptyFallback={
+                      <figure className="flex min-h-56 items-center justify-center overflow-hidden rounded-[2rem] bg-surface p-5 md:p-8">
+                        <figcaption className="py-14 text-center text-sm text-muted">Project preview coming soon.</figcaption>
+                      </figure>
+                    }
+                  />
                   <div className="grid gap-6 py-8 md:grid-cols-[1fr_2fr] md:gap-10">
                     <aside className="space-y-6 self-start rounded-[2rem] border border-black/[0.04] bg-surface p-6" aria-label="Project details">
                       <section aria-labelledby="project-role">

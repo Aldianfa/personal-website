@@ -1,0 +1,1288 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import {
+  createProject,
+  createTechnology,
+  deleteManagedMediaByUrl,
+  deleteProject,
+  getAdminProjectById,
+  getAdminTechnologies,
+  isManagedMediaUrl,
+  isValidOptionalHttpUrl,
+  slugify,
+  updateProject,
+  uploadProjectCover,
+} from '../../lib/adminQueries'
+import { getProjectImages } from '../../lib/projectMedia'
+import { useAdminToast } from '../../components/admin/adminContexts'
+import ConfirmModal from '../../components/admin/ConfirmModal'
+import ProjectImageSlider from '../../components/ProjectImageSlider'
+
+const EMPTY_FORM = {
+  title: '',
+  slug: '',
+  year: new Date().getFullYear(),
+  summary: '',
+  role: '',
+  context: '',
+  description: '',
+  gallery_images: [],
+  project_url: '',
+  github_url: '',
+  is_published: false,
+  is_featured: false,
+  sort_order: 0,
+}
+
+const inputBase =
+  'w-full rounded-xl border border-black/10 bg-surface/40 px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/65 focus:border-accent focus:bg-paper focus:ring-2 focus:ring-accent/15'
+const labelBase = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted'
+
+function formatMediaLabel(url) {
+  try {
+    const parsed = new URL(url)
+    const parts = parsed.pathname.split('/').filter(Boolean)
+    const last = parts[parts.length - 1]
+    if (last) return decodeURIComponent(last)
+    return parsed.hostname
+  } catch {
+    return url
+  }
+}
+
+function ProjectLivePreview({ form, selectedTechs }) {
+  const images = form.gallery_images || []
+  const liveUrl = isValidOptionalHttpUrl(form.project_url) ? form.project_url.trim() : ''
+  const githubUrl = isValidOptionalHttpUrl(form.github_url) ? form.github_url.trim() : ''
+
+  return (
+    <div className="space-y-8">
+      {/* Gallery card preview */}
+      <section className="rounded-3xl border border-black/[0.06] bg-paper p-6">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+            /work Card Preview
+          </p>
+          {images.length > 1 && (
+            <span className="text-xs text-muted">
+              Auto-slides every 4.2s ({images.length} images)
+            </span>
+          )}
+        </div>
+        <div className="mx-auto max-w-lg overflow-hidden rounded-[2rem] border border-black/[0.06] bg-surface p-6">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h3 className="text-2xl font-semibold tracking-tight text-ink">
+                {form.title.trim() || 'Untitled project'}
+              </h3>
+              {form.summary.trim() && (
+                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink/60">
+                  {form.summary.trim()}
+                </p>
+              )}
+            </div>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-black/10 bg-paper text-sm">
+              &#8599;
+            </span>
+          </div>
+          <div className="mt-5 flex aspect-[6/5] items-center justify-center overflow-hidden rounded-2xl bg-paper p-4">
+            <ProjectImageSlider
+              images={images}
+              title={form.title || 'Project'}
+              variant="card"
+              intervalMs={3500}
+              emptyFallback={<span className="text-xs text-muted">Preview coming soon</span>}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Detail page preview */}
+      <section className="rounded-3xl border border-black/[0.06] bg-paper p-6 sm:p-8">
+        <p className="mb-6 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+          /work/{form.slug || 'slug'} Detail Preview
+        </p>
+
+        <header className="pb-6">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
+            Selected work{form.year ? ` / ${form.year}` : ''}
+          </p>
+          <h2 className="mt-3 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+            {form.title.trim() || 'Untitled project'}
+          </h2>
+          {form.summary.trim() && (
+            <p className="mt-3 max-w-3xl text-base leading-relaxed text-muted">
+              {form.summary.trim()}
+            </p>
+          )}
+          {(liveUrl || githubUrl) && (
+            <div className="mt-4 flex flex-wrap gap-3">
+              {liveUrl && (
+                <span className="inline-flex min-h-10 items-center rounded-full bg-accent px-5 text-sm font-semibold text-white">
+                  Visit Website &#8599;
+                </span>
+              )}
+              {githubUrl && (
+                <span className="inline-flex min-h-10 items-center rounded-full bg-surface px-5 text-sm font-semibold text-ink">
+                  Source code &#8599;
+                </span>
+              )}
+            </div>
+          )}
+        </header>
+
+        <ProjectImageSlider
+          images={images}
+          title={form.title || 'Project'}
+          variant="detail"
+          intervalMs={4000}
+          emptyFallback={
+            <figure className="flex min-h-52 items-center justify-center rounded-[2rem] bg-surface p-5">
+              <figcaption className="py-12 text-sm text-muted">
+                Project preview coming soon.
+              </figcaption>
+            </figure>
+          }
+        />
+
+        <div className="mt-8 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-10">
+          <aside className="min-w-0 space-y-6 self-start rounded-[2rem] border border-black/[0.04] bg-surface p-6">
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                My Role
+              </h3>
+              <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink/80">
+                {form.role.trim() || 'Role details coming soon.'}
+              </p>
+            </div>
+            <div className="border-t border-black/[0.06] pt-5">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                Tools
+              </h3>
+              {selectedTechs.length > 0 ? (
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {selectedTechs.map((tech) => (
+                    <li
+                      key={tech.id}
+                      className="rounded-lg border border-black/[0.04] bg-paper px-3 py-1.5 text-xs text-ink/75"
+                    >
+                      {tech.name}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-3 text-sm text-muted">Tools will be added soon.</p>
+              )}
+            </div>
+          </aside>
+
+          <div className="space-y-8">
+            {[
+              {
+                title: 'Context',
+                content: form.context,
+                fallback: 'The background behind this project will be added soon.',
+              },
+              {
+                title: 'Description',
+                content: form.description,
+                fallback: 'More details about this project are coming soon.',
+              },
+            ].map((section) => (
+              <div key={section.title}>
+                <h3 className="text-xl font-semibold tracking-tight">{section.title}</h3>
+                <div className="mt-3 space-y-4 text-sm leading-7 text-ink/75 md:text-base">
+                  {section.content?.trim() ? (
+                    section.content
+                      .split(/\n\s*\n/)
+                      .filter(Boolean)
+                      .map((paragraph, idx) => (
+                        <p key={idx} className="whitespace-pre-line break-words">
+                          {paragraph}
+                        </p>
+                      ))
+                  ) : (
+                    <p className="text-muted">{section.fallback}</p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+export default function AdminProjectEditor() {
+  const { id } = useParams()
+  const isNew = !id
+  const navigate = useNavigate()
+  const { pushToast } = useAdminToast()
+
+  const [form, setForm] = useState(EMPTY_FORM)
+  const [slugLocked, setSlugLocked] = useState(!isNew)
+  const [selectedTechIds, setSelectedTechIds] = useState([])
+  const [allTechnologies, setAllTechnologies] = useState([])
+  const [techSearch, setTechSearch] = useState('')
+  const [showQuickAddTech, setShowQuickAddTech] = useState(false)
+  const [quickTechName, setQuickTechName] = useState('')
+  const [quickTechCategory, setQuickTechCategory] = useState('')
+  const [addingTech, setAddingTech] = useState(false)
+
+  const [externalImageUrl, setExternalImageUrl] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [notFound, setNotFound] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [uploadingCount, setUploadingCount] = useState(0)
+  const [dragActive, setDragActive] = useState(false)
+  const [dirty, setDirty] = useState(false)
+  const [mode, setMode] = useState('edit') // edit | preview
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [savedMediaUrls, setSavedMediaUrls] = useState([])
+
+  const fileInputRef = useRef(null)
+  const sessionUploadedUrlsRef = useRef(new Set())
+  const uploading = uploadingCount > 0
+
+  useEffect(() => {
+    const prev = document.title
+    document.title = isNew
+      ? 'New Project | Studio CMS'
+      : `${form.title || 'Edit Project'} | Studio CMS`
+    return () => {
+      document.title = prev
+    }
+  }, [isNew, form.title])
+
+  // Warn before closing tab with unsaved changes
+  useEffect(() => {
+    if (!dirty) return
+    const handleBeforeUnload = (event) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [dirty])
+
+  useEffect(() => {
+    let active = true
+    async function load() {
+      setLoading(true)
+      setLoadError('')
+      setNotFound(false)
+      try {
+        const [techs, project] = await Promise.all([
+          getAdminTechnologies(),
+          isNew ? Promise.resolve(null) : getAdminProjectById(id),
+        ])
+        if (!active) return
+        setAllTechnologies(techs)
+
+        if (!isNew && !project) {
+          setNotFound(true)
+          return
+        }
+
+        if (project) {
+          const initialGallery = getProjectImages(project)
+          setForm({
+            title: project.title || '',
+            slug: project.slug || '',
+            year: project.year ?? '',
+            summary: project.summary || '',
+            role: project.role || '',
+            context: project.context || '',
+            description: project.description || '',
+            gallery_images: initialGallery,
+            project_url: project.project_url || '',
+            github_url: project.github_url || '',
+            is_published: Boolean(project.is_published),
+            is_featured: Boolean(project.is_featured),
+            sort_order: project.sort_order ?? 0,
+          })
+          setSavedMediaUrls(initialGallery.map((item) => item.url))
+          setSlugLocked(true)
+          const linkedIds = (project.project_technologies || [])
+            .map((pt) => pt.technology_id || pt.technologies?.id)
+            .filter(Boolean)
+          setSelectedTechIds(linkedIds)
+        } else {
+          setForm(EMPTY_FORM)
+          setSavedMediaUrls([])
+          setSlugLocked(false)
+          setSelectedTechIds([])
+        }
+        setDirty(false)
+      } catch (err) {
+        if (active) setLoadError(err.message || 'Failed to load editor data.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    load()
+    return () => {
+      active = false
+    }
+  }, [id, isNew])
+
+  const updateField = (key, value) => {
+    setForm((prev) => {
+      const next = { ...prev, [key]: value }
+      if (key === 'title' && !slugLocked) {
+        next.slug = slugify(value)
+      }
+      return next
+    })
+    setDirty(true)
+  }
+
+  const toggleTechnology = (techId) => {
+    setSelectedTechIds((prev) =>
+      prev.includes(techId) ? prev.filter((item) => item !== techId) : [...prev, techId]
+    )
+    setDirty(true)
+  }
+
+  const selectedTechObjects = useMemo(() => {
+    const idSet = new Set(selectedTechIds)
+    return allTechnologies.filter((t) => idSet.has(t.id))
+  }, [allTechnologies, selectedTechIds])
+
+  const filteredTechnologies = useMemo(() => {
+    const q = techSearch.trim().toLowerCase()
+    if (!q) return allTechnologies
+    return allTechnologies.filter(
+      (tech) =>
+        (tech.name || '').toLowerCase().includes(q) ||
+        (tech.category || '').toLowerCase().includes(q)
+    )
+  }, [allTechnologies, techSearch])
+
+  // -------------------------------------------------------------------------
+  // Gallery Handlers (multi-upload, URL add, reorder, set cover, caption, remove)
+  // -------------------------------------------------------------------------
+
+  const handleUploadFiles = async (fileList) => {
+    const files = Array.from(fileList || []).filter(Boolean)
+    if (files.length === 0) return
+
+    setUploadingCount((prev) => prev + files.length)
+    const added = []
+    let failedCount = 0
+    let lastError = ''
+
+    for (const file of files) {
+      try {
+        const { publicUrl } = await uploadProjectCover(file, form.slug || form.title || 'project')
+        sessionUploadedUrlsRef.current.add(publicUrl)
+        added.push({ url: publicUrl, caption: '' })
+      } catch (err) {
+        failedCount += 1
+        lastError = err.message || 'Upload failed.'
+      } finally {
+        setUploadingCount((prev) => Math.max(0, prev - 1))
+      }
+    }
+
+    if (added.length > 0) {
+      setForm((prev) => ({
+        ...prev,
+        gallery_images: [...prev.gallery_images, ...added],
+      }))
+      setDirty(true)
+      pushToast(
+        added.length === 1
+          ? 'Image uploaded to gallery.'
+          : `${added.length} images uploaded to gallery.`
+      )
+    }
+
+    if (failedCount > 0) {
+      pushToast(
+        failedCount === 1
+          ? lastError
+          : `${failedCount} file(s) failed: ${lastError}`,
+        'error'
+      )
+    }
+
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+
+  const handleAddExternalUrl = () => {
+    const trimmed = externalImageUrl.trim()
+    if (!trimmed) return
+    if (!isValidOptionalHttpUrl(trimmed)) {
+      pushToast('Image URL must start with http:// or https://.', 'error')
+      return
+    }
+    if (form.gallery_images.some((item) => item.url === trimmed)) {
+      pushToast('That image URL is already in the gallery.', 'error')
+      return
+    }
+    setForm((prev) => ({
+      ...prev,
+      gallery_images: [...prev.gallery_images, { url: trimmed, caption: '' }],
+    }))
+    setExternalImageUrl('')
+    setDirty(true)
+  }
+
+  const handleMoveImage = (index, direction) => {
+    const target = index + direction
+    if (target < 0 || target >= form.gallery_images.length) return
+    setForm((prev) => {
+      const next = [...prev.gallery_images]
+      const [moved] = next.splice(index, 1)
+      next.splice(target, 0, moved)
+      return { ...prev, gallery_images: next }
+    })
+    setDirty(true)
+  }
+
+  const handleSetAsCover = (index) => {
+    if (index <= 0 || index >= form.gallery_images.length) return
+    setForm((prev) => {
+      const next = [...prev.gallery_images]
+      const [picked] = next.splice(index, 1)
+      next.unshift(picked)
+      return { ...prev, gallery_images: next }
+    })
+    setDirty(true)
+  }
+
+  const handleUpdateCaption = (index, caption) => {
+    setForm((prev) => ({
+      ...prev,
+      gallery_images: prev.gallery_images.map((item, idx) =>
+        idx === index ? { ...item, caption } : item
+      ),
+    }))
+    setDirty(true)
+  }
+
+  const handleRemoveImage = async (index) => {
+    const target = form.gallery_images[index]
+    if (!target) return
+    setForm((prev) => ({
+      ...prev,
+      gallery_images: prev.gallery_images.filter((_, idx) => idx !== index),
+    }))
+    setDirty(true)
+
+    // Delete immediately only if uploaded in this unsaved session and not saved in DB
+    if (
+      sessionUploadedUrlsRef.current.has(target.url) &&
+      !savedMediaUrls.includes(target.url)
+    ) {
+      sessionUploadedUrlsRef.current.delete(target.url)
+      await deleteManagedMediaByUrl(target.url)
+    }
+  }
+
+  const handleQuickAddTech = async (event) => {
+    event.preventDefault()
+    const name = quickTechName.trim()
+    if (!name) return
+    setAddingTech(true)
+    try {
+      const created = await createTechnology({
+        name,
+        slug: slugify(name),
+        category: quickTechCategory.trim(),
+      })
+      setAllTechnologies((prev) =>
+        [...prev, created].sort((a, b) => a.name.localeCompare(b.name))
+      )
+      setSelectedTechIds((prev) => [...new Set([...prev, created.id])])
+      setQuickTechName('')
+      setQuickTechCategory('')
+      setShowQuickAddTech(false)
+      setDirty(true)
+      pushToast(`Added "${created.name}" and linked it.`)
+    } catch (err) {
+      pushToast(err.message || 'Could not add technology.', 'error')
+    } finally {
+      setAddingTech(false)
+    }
+  }
+
+  const handleSave = useCallback(
+    async (event) => {
+      if (event) event.preventDefault()
+      if (saving || uploading) return
+
+      if (!form.title.trim()) {
+        pushToast('Project title is required.', 'error')
+        return
+      }
+      const cleanSlug = slugify(form.slug || form.title)
+      if (!cleanSlug) {
+        pushToast('A valid URL slug is required.', 'error')
+        return
+      }
+      if (!isValidOptionalHttpUrl(form.project_url)) {
+        pushToast('Website URL must start with http:// or https://.', 'error')
+        return
+      }
+      if (!isValidOptionalHttpUrl(form.github_url)) {
+        pushToast('GitHub URL must start with http:// or https://.', 'error')
+        return
+      }
+      for (const item of form.gallery_images) {
+        if (!isValidOptionalHttpUrl(item.url)) {
+          pushToast('All gallery image URLs must start with http:// or https://.', 'error')
+          return
+        }
+      }
+
+      setSaving(true)
+      try {
+        const payload = {
+          ...form,
+          slug: cleanSlug,
+          cover_image: form.gallery_images[0]?.url || '',
+        }
+
+        if (isNew) {
+          const created = await createProject(payload, selectedTechIds)
+          const persistedUrls = getProjectImages(created).map((item) => item.url)
+          setSavedMediaUrls(persistedUrls)
+          setDirty(false)
+          pushToast(`Project "${created.title}" created.`)
+          navigate(`/admin/projects/${created.id}`, { replace: true })
+        } else {
+          const previousUrls = savedMediaUrls
+          const updated = await updateProject(id, payload, selectedTechIds)
+          const updatedGallery = getProjectImages(updated)
+          const nextUrls = updatedGallery.map((item) => item.url)
+
+          setForm((prev) => ({
+            ...prev,
+            slug: updated.slug,
+            gallery_images: updatedGallery,
+          }))
+          setSavedMediaUrls(nextUrls)
+          setDirty(false)
+
+          // Clean up removed managed media objects from Supabase Storage
+          const nextUrlSet = new Set(nextUrls)
+          for (const prevUrl of previousUrls) {
+            if (!nextUrlSet.has(prevUrl) && isManagedMediaUrl(prevUrl)) {
+              await deleteManagedMediaByUrl(prevUrl)
+            }
+          }
+          pushToast('Changes saved.')
+        }
+      } catch (err) {
+        pushToast(err.message || 'Could not save project.', 'error')
+      } finally {
+        setSaving(false)
+      }
+    },
+    [form, id, isNew, navigate, pushToast, savedMediaUrls, saving, selectedTechIds, uploading]
+  )
+
+  // Cmd+S / Ctrl+S quick save
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault()
+        handleSave()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [handleSave])
+
+  const handleDeleteCurrent = async () => {
+    setDeleting(true)
+    try {
+      await deleteProject({
+        id,
+        cover_image: savedMediaUrls[0] || form.gallery_images[0]?.url || '',
+        gallery_images: [...new Set([...savedMediaUrls, ...form.gallery_images.map((i) => i.url)])],
+      })
+      setDirty(false)
+      pushToast(`Deleted "${form.title}".`)
+      navigate('/admin/projects', { replace: true })
+    } catch (err) {
+      pushToast(err.message || 'Could not delete project.', 'error')
+      setDeleting(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <div className="h-12 w-64 animate-pulse rounded-2xl bg-paper" />
+        <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+          <div className="h-[520px] animate-pulse rounded-3xl bg-paper" />
+          <div className="h-[420px] animate-pulse rounded-3xl bg-paper" />
+        </div>
+      </div>
+    )
+  }
+
+  if (loadError) {
+    return (
+      <div className="rounded-3xl border border-red-200 bg-red-50/70 p-6">
+        <h1 className="text-lg font-semibold text-red-900">Failed to load project</h1>
+        <p className="mt-1 text-sm text-red-800/85">{loadError}</p>
+        <Link
+          to="/admin/projects"
+          className="mt-4 inline-flex rounded-full bg-ink px-4 py-2 text-xs font-semibold text-white"
+        >
+          &#8592; Back to Projects
+        </Link>
+      </div>
+    )
+  }
+
+  if (notFound) {
+    return (
+      <div className="rounded-3xl border border-black/[0.06] bg-paper p-10 text-center">
+        <h1 className="text-xl font-semibold">Project not found</h1>
+        <p className="mt-2 text-sm text-muted">This project may have been deleted.</p>
+        <Link
+          to="/admin/projects"
+          className="mt-5 inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white"
+        >
+          Back to Projects
+        </Link>
+      </div>
+    )
+  }
+
+  return (
+    <form onSubmit={handleSave} className="space-y-6 pb-12">
+      {/* Sticky editor toolbar */}
+      <div className="sticky top-[68px] z-20 rounded-2xl border border-black/[0.08] bg-paper/95 px-4 py-3 shadow-xs backdrop-blur-xl">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Link
+              to="/admin/projects"
+              className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] bg-paper px-3 py-1.5 text-xs font-medium text-ink/75 transition hover:text-ink"
+            >
+              &#8592; Projects
+            </Link>
+            <h1 className="max-w-[240px] truncate text-base font-semibold tracking-tight sm:max-w-md sm:text-lg">
+              {isNew ? 'New Project' : form.title || 'Untitled Project'}
+            </h1>
+            {dirty && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-medium text-amber-900">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                Unsaved
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Edit / Preview switcher */}
+            <div className="flex items-center rounded-full border border-black/[0.08] bg-paper p-0.5">
+              <button
+                type="button"
+                onClick={() => setMode('edit')}
+                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition ${
+                  mode === 'edit' ? 'bg-ink text-white' : 'text-muted hover:text-ink'
+                }`}
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('preview')}
+                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition ${
+                  mode === 'preview' ? 'bg-ink text-white' : 'text-muted hover:text-ink'
+                }`}
+              >
+                Preview
+              </button>
+            </div>
+
+            {!isNew && form.is_published && form.slug && (
+              <Link
+                to={`/work/${encodeURIComponent(form.slug)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-full border border-black/[0.08] bg-paper px-3.5 py-1.5 text-xs font-medium text-ink/75 hover:text-ink"
+              >
+                View Live &#8599;
+              </Link>
+            )}
+
+            <button
+              type="submit"
+              disabled={saving || uploading}
+              className="cursor-pointer rounded-full bg-accent px-5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {saving ? 'Saving...' : isNew ? 'Create Project' : 'Save Changes'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {mode === 'preview' ? (
+        <ProjectLivePreview form={form} selectedTechs={selectedTechObjects} />
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          {/* Left main column */}
+          <div className="min-w-0 space-y-6">
+            {/* Basic info */}
+            <section className="rounded-3xl border border-black/[0.06] bg-paper p-5 sm:p-6">
+              <h2 className="text-sm font-semibold text-ink">Identity</h2>
+              <div className="mt-4 space-y-4">
+                <div>
+                  <label htmlFor="proj-title" className={labelBase}>
+                    Project Title *
+                  </label>
+                  <input
+                    id="proj-title"
+                    type="text"
+                    required
+                    value={form.title}
+                    onChange={(e) => updateField('title', e.target.value)}
+                    placeholder="e.g. Medicare EMR Platform"
+                    className={inputBase}
+                  />
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="proj-slug"
+                      className="text-xs font-semibold uppercase tracking-wider text-muted"
+                    >
+                      URL Slug *
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSlugLocked(false)
+                        updateField('slug', slugify(form.title))
+                      }}
+                      className="cursor-pointer text-[11px] font-medium text-accent hover:underline"
+                    >
+                      Generate from title
+                    </button>
+                  </div>
+                  <div className="flex items-center overflow-hidden rounded-xl border border-black/10 bg-surface/40 focus-within:border-accent focus-within:bg-paper focus-within:ring-2 focus-within:ring-accent/15">
+                    <span className="border-r border-black/[0.07] bg-surface px-3 py-2.5 font-mono text-xs text-muted">
+                      /work/
+                    </span>
+                    <input
+                      id="proj-slug"
+                      type="text"
+                      required
+                      value={form.slug}
+                      onChange={(e) => {
+                        setSlugLocked(true)
+                        updateField('slug', e.target.value)
+                      }}
+                      onBlur={() => updateField('slug', slugify(form.slug))}
+                      placeholder="medicare-emr"
+                      className="w-full bg-transparent px-3 py-2.5 font-mono text-sm text-ink outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="proj-summary" className={labelBase}>
+                    Short Summary
+                  </label>
+                  <textarea
+                    id="proj-summary"
+                    rows={2}
+                    value={form.summary}
+                    onChange={(e) => updateField('summary', e.target.value)}
+                    placeholder="One or two crisp sentences displayed on the /work card and detail header."
+                    className={inputBase}
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* Project Gallery (Multi-image + Auto-slider) */}
+            <section className="rounded-3xl border border-black/[0.06] bg-paper p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-semibold text-ink">
+                    Project Gallery ({form.gallery_images.length})
+                  </h2>
+                  <p className="text-xs text-muted">
+                    Upload multiple screenshots — image #1 is the cover; 2+ images auto-slide on{' '}
+                    <code className="text-[11px]">/work</code> and{' '}
+                    <code className="text-[11px]">/work/:slug</code>.
+                  </p>
+                </div>
+              </div>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                className="hidden"
+                onChange={(e) => handleUploadFiles(e.target.files)}
+              />
+
+              {/* Multi-file dropzone */}
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  setDragActive(true)
+                }}
+                onDragLeave={() => setDragActive(false)}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  setDragActive(false)
+                  if (e.dataTransfer.files?.length) {
+                    handleUploadFiles(e.dataTransfer.files)
+                  }
+                }}
+                className={`mt-4 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-7 text-center transition ${
+                  dragActive
+                    ? 'border-accent bg-accent/5'
+                    : 'border-black/10 bg-surface/50'
+                }`}
+              >
+                <p className="text-sm font-medium text-ink">
+                  {uploading
+                    ? `Uploading ${uploadingCount} image${uploadingCount > 1 ? 's' : ''}...`
+                    : 'Drag & drop one or multiple images here'}
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  JPG, PNG, WebP, GIF, or AVIF · max 5 MB each
+                </p>
+                <button
+                  type="button"
+                  disabled={uploading}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="mt-3.5 cursor-pointer rounded-full bg-ink px-4 py-2 text-xs font-semibold text-white transition hover:bg-ink/85 disabled:opacity-50"
+                >
+                  {uploading ? 'Uploading...' : 'Select images'}
+                </button>
+              </div>
+
+              {/* Add external URL */}
+              <div className="mt-4">
+                <label htmlFor="proj-add-url" className={labelBase}>
+                  Or Add Image by URL
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="proj-add-url"
+                    type="url"
+                    value={externalImageUrl}
+                    onChange={(e) => setExternalImageUrl(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        handleAddExternalUrl()
+                      }
+                    }}
+                    placeholder="https://..."
+                    className={inputBase}
+                  />
+                  <button
+                    type="button"
+                    disabled={!externalImageUrl.trim()}
+                    onClick={handleAddExternalUrl}
+                    className="shrink-0 cursor-pointer rounded-xl border border-black/10 bg-paper px-4 py-2 text-xs font-semibold text-ink transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    Add URL
+                  </button>
+                </div>
+              </div>
+
+              {/* Ordered images list */}
+              {form.gallery_images.length > 0 && (
+                <div className="mt-5 space-y-3">
+                  {form.gallery_images.map((img, index) => (
+                    <div
+                      key={img.url}
+                      className="flex flex-col gap-3 overflow-hidden rounded-2xl border border-black/[0.06] bg-surface/40 p-3 sm:flex-row sm:items-center"
+                    >
+                      <div className="relative h-24 w-full shrink-0 overflow-hidden rounded-xl bg-paper sm:h-20 sm:w-28">
+                        <img
+                          src={img.url}
+                          alt={img.caption || `Slide ${index + 1}`}
+                          className="h-full w-full object-contain p-1"
+                        />
+                        <span
+                          className={`absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            index === 0
+                              ? 'bg-accent text-white'
+                              : 'bg-ink/75 text-white'
+                          }`}
+                        >
+                          {index === 0 ? 'Cover' : `#${index + 1}`}
+                        </span>
+                      </div>
+
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <a
+                            href={img.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={img.url}
+                            className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted hover:text-accent hover:underline"
+                          >
+                            {formatMediaLabel(img.url)}
+                          </a>
+                          {isManagedMediaUrl(img.url) && (
+                            <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
+                              Storage
+                            </span>
+                          )}
+                        </div>
+                        <input
+                          type="text"
+                          value={img.caption || ''}
+                          onChange={(e) => handleUpdateCaption(index, e.target.value)}
+                          placeholder="Optional caption shown below this slide..."
+                          className="w-full rounded-lg border border-black/[0.08] bg-paper px-3 py-1.5 text-xs text-ink outline-none placeholder:text-muted/65 focus:border-accent"
+                        />
+                      </div>
+
+                      <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 sm:flex-col sm:items-end">
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={index === 0}
+                            onClick={() => handleMoveImage(index, -1)}
+                            title="Move up"
+                            aria-label={`Move image ${index + 1} earlier`}
+                            className="cursor-pointer rounded-lg border border-black/[0.08] bg-paper px-2 py-1 text-xs text-ink/75 hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+                          >
+                            ↑
+                          </button>
+                          <button
+                            type="button"
+                            disabled={index === form.gallery_images.length - 1}
+                            onClick={() => handleMoveImage(index, 1)}
+                            title="Move down"
+                            aria-label={`Move image ${index + 1} later`}
+                            className="cursor-pointer rounded-lg border border-black/[0.08] bg-paper px-2 py-1 text-xs text-ink/75 hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+                          >
+                            ↓
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          {index > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => handleSetAsCover(index)}
+                              className="cursor-pointer rounded-full border border-black/[0.08] bg-paper px-2.5 py-1 text-[11px] font-medium text-ink/75 hover:text-accent"
+                            >
+                              Set cover
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveImage(index)}
+                            className="cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Case Study Detail */}
+            <section className="rounded-3xl border border-black/[0.06] bg-paper p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-ink">Case Study Details</h2>
+                <span className="text-xs text-muted">
+                  Separate paragraphs with a blank line
+                </span>
+              </div>
+
+              <div className="mt-4 space-y-5">
+                <div>
+                  <label htmlFor="proj-role" className={labelBase}>
+                    My Role
+                  </label>
+                  <textarea
+                    id="proj-role"
+                    rows={3}
+                    value={form.role}
+                    onChange={(e) => updateField('role', e.target.value)}
+                    placeholder="Lead Software Developer — designed schema, built clinical modules, and deployed production infrastructure."
+                    className={inputBase}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="proj-context" className={labelBase}>
+                    Context
+                  </label>
+                  <textarea
+                    id="proj-context"
+                    rows={5}
+                    value={form.context}
+                    onChange={(e) => updateField('context', e.target.value)}
+                    placeholder="Background, audience, constraints, and problem being addressed..."
+                    className={inputBase}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="proj-description" className={labelBase}>
+                    Description
+                  </label>
+                  <textarea
+                    id="proj-description"
+                    rows={7}
+                    value={form.description}
+                    onChange={(e) => updateField('description', e.target.value)}
+                    placeholder="Architecture decisions, key features, technical challenges, and impact..."
+                    className={inputBase}
+                  />
+                </div>
+              </div>
+            </section>
+          </div>
+
+          {/* Right sidebar column */}
+          <div className="min-w-0 space-y-6">
+            {/* Publishing */}
+            <section className="rounded-3xl border border-black/[0.06] bg-paper p-5">
+              <h2 className="text-sm font-semibold text-ink">Publishing</h2>
+
+              <div className="mt-4 space-y-3">
+                <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-black/[0.06] bg-surface/50 px-4 py-3">
+                  <div>
+                    <p className="text-sm font-medium text-ink">Published</p>
+                    <p className="text-xs text-muted">Visible on /work and /work/:slug</p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={form.is_published}
+                    onChange={(e) => updateField('is_published', e.target.checked)}
+                    className="h-4 w-4 accent-accent"
+                  />
+                </label>
+
+                <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-black/[0.06] bg-surface/50 px-4 py-3">
+                  <div>
+                    <p className="text-sm font-medium text-ink">Featured</p>
+                    <p className="text-xs text-muted">Pinned first on Work &amp; Home</p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={form.is_featured}
+                    onChange={(e) => updateField('is_featured', e.target.checked)}
+                    className="h-4 w-4 accent-accent"
+                  />
+                </label>
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="proj-year" className={labelBase}>
+                    Year
+                  </label>
+                  <input
+                    id="proj-year"
+                    type="number"
+                    min="2000"
+                    max="2100"
+                    value={form.year}
+                    onChange={(e) => updateField('year', e.target.value)}
+                    placeholder="2025"
+                    className={inputBase}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="proj-order" className={labelBase}>
+                    Sort Order
+                  </label>
+                  <input
+                    id="proj-order"
+                    type="number"
+                    value={form.sort_order}
+                    onChange={(e) => updateField('sort_order', e.target.value)}
+                    className={inputBase}
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* Links */}
+            <section className="rounded-3xl border border-black/[0.06] bg-paper p-5">
+              <h2 className="text-sm font-semibold text-ink">External Links</h2>
+              <div className="mt-4 space-y-4">
+                <div>
+                  <label htmlFor="proj-url" className={labelBase}>
+                    Website URL
+                  </label>
+                  <input
+                    id="proj-url"
+                    type="url"
+                    value={form.project_url}
+                    onChange={(e) => updateField('project_url', e.target.value)}
+                    placeholder="https://example.com"
+                    className={inputBase}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="proj-github" className={labelBase}>
+                    Source Code / GitHub URL
+                  </label>
+                  <input
+                    id="proj-github"
+                    type="url"
+                    value={form.github_url}
+                    onChange={(e) => updateField('github_url', e.target.value)}
+                    placeholder="https://github.com/..."
+                    className={inputBase}
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* Tools / Technologies Picker */}
+            <section className="rounded-3xl border border-black/[0.06] bg-paper p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-ink">
+                  Tools &amp; Stack ({selectedTechIds.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowQuickAddTech((prev) => !prev)}
+                  className="cursor-pointer text-xs font-semibold text-accent hover:underline"
+                >
+                  {showQuickAddTech ? 'Close' : '+ Quick add'}
+                </button>
+              </div>
+
+              {showQuickAddTech && (
+                <div className="mt-3 space-y-2.5 rounded-2xl border border-accent/20 bg-accent/[0.04] p-3">
+                  <input
+                    type="text"
+                    value={quickTechName}
+                    onChange={(e) => setQuickTechName(e.target.value)}
+                    placeholder="Tool name (e.g. Laravel)"
+                    className="w-full rounded-lg border border-black/10 bg-paper px-3 py-1.5 text-xs text-ink outline-none focus:border-accent"
+                  />
+                  <input
+                    type="text"
+                    value={quickTechCategory}
+                    onChange={(e) => setQuickTechCategory(e.target.value)}
+                    placeholder="Category (optional, e.g. Backend)"
+                    className="w-full rounded-lg border border-black/10 bg-paper px-3 py-1.5 text-xs text-ink outline-none focus:border-accent"
+                  />
+                  <button
+                    type="button"
+                    disabled={addingTech || !quickTechName.trim()}
+                    onClick={handleQuickAddTech}
+                    className="w-full cursor-pointer rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-accent/90 disabled:opacity-50"
+                  >
+                    {addingTech ? 'Adding...' : 'Add & select tool'}
+                  </button>
+                </div>
+              )}
+
+              {selectedTechObjects.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {selectedTechObjects.map((tech) => (
+                    <button
+                      key={tech.id}
+                      type="button"
+                      onClick={() => toggleTechnology(tech.id)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-xs font-medium text-white transition hover:bg-ink/80"
+                    >
+                      <span>{tech.name}</span>
+                      <span aria-hidden="true" className="text-[10px] opacity-75">
+                        ✕
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-3">
+                <input
+                  type="search"
+                  value={techSearch}
+                  onChange={(e) => setTechSearch(e.target.value)}
+                  placeholder="Filter tools..."
+                  className="w-full rounded-xl border border-black/[0.08] bg-surface/50 px-3 py-1.5 text-xs text-ink outline-none focus:border-accent focus:bg-paper"
+                />
+              </div>
+
+              <div className="mt-3 max-h-56 space-y-1 overflow-y-auto pr-1">
+                {filteredTechnologies.length === 0 ? (
+                  <p className="py-4 text-center text-xs text-muted">
+                    No matching tools. Use &ldquo;+ Quick add&rdquo; above.
+                  </p>
+                ) : (
+                  filteredTechnologies.map((tech) => {
+                    const checked = selectedTechIds.includes(tech.id)
+                    return (
+                      <button
+                        key={tech.id}
+                        type="button"
+                        onClick={() => toggleTechnology(tech.id)}
+                        className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition ${
+                          checked
+                            ? 'bg-accent/10 font-semibold text-accent'
+                            : 'text-ink/80 hover:bg-surface'
+                        }`}
+                      >
+                        <span className="truncate">{tech.name}</span>
+                        <span className="ml-2 shrink-0 text-[10px] text-muted">
+                          {checked ? 'Selected' : tech.category || ''}
+                        </span>
+                      </button>
+                    )
+                  })
+                )}
+              </div>
+            </section>
+
+            {/* Danger zone */}
+            {!isNew && (
+              <section className="rounded-3xl border border-red-200/70 bg-red-50/40 p-5">
+                <h2 className="text-sm font-semibold text-red-900">Danger Zone</h2>
+                <p className="mt-1 text-xs text-red-800/75">
+                  Permanently delete this project and all uploaded gallery images.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteModal(true)}
+                  className="mt-3 cursor-pointer rounded-full border border-red-300 bg-paper px-4 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-600 hover:text-white"
+                >
+                  Delete Project
+                </button>
+              </section>
+            )}
+          </div>
+        </div>
+      )}
+
+      <ConfirmModal
+        open={showDeleteModal}
+        title={`Delete "${form.title}"?`}
+        description="This action cannot be undone. The project, its technology links, and all uploaded gallery images will be permanently removed."
+        confirmLabel="Delete project"
+        busy={deleting}
+        onCancel={() => setShowDeleteModal(false)}
+        onConfirm={handleDeleteCurrent}
+      />
+    </form>
+  )
+}
