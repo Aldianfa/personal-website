@@ -148,7 +148,7 @@ values (
   'portfolio-media',
   true,
   5242880, -- 5 MB
-  array['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']
+  array['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/svg+xml']
 )
 on conflict (id) do update
 set

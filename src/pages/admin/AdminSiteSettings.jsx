@@ -16,6 +16,7 @@ import {
   APP_ICON_PRESETS,
   DEFAULT_CMS_APPEARANCE,
   SIDEBAR_ICON_STYLES,
+  buildFaviconHref,
 } from '../../lib/cmsAppearancePresets'
 import { CmsAppIcon, SidebarNavIcon } from '../../lib/cmsIcons'
 import { useAdminToast } from '../../components/admin/adminContexts'
@@ -106,18 +107,16 @@ export default function AdminSiteSettings() {
   }
 
   const updateAppearance = (key, value) => {
-    setForm((prev) => {
-      const nextAppearance = {
-        ...DEFAULT_CMS_APPEARANCE,
-        ...(prev.cms_appearance || {}),
-        [key]: value,
-      }
-      previewCmsAppearance(nextAppearance)
-      return {
-        ...prev,
-        cms_appearance: nextAppearance,
-      }
-    })
+    const nextAppearance = {
+      ...DEFAULT_CMS_APPEARANCE,
+      ...(form.cms_appearance || {}),
+      [key]: value,
+    }
+    setForm((prev) => ({
+      ...prev,
+      cms_appearance: nextAppearance,
+    }))
+    previewCmsAppearance(nextAppearance)
     setDirty(true)
   }
 
@@ -126,19 +125,17 @@ export default function AdminSiteSettings() {
     setUploadingLogo(true)
     try {
       const { publicUrl } = await uploadCmsBrandLogo(file)
-      setForm((prev) => {
-        const nextAppearance = {
-          ...DEFAULT_CMS_APPEARANCE,
-          ...(prev.cms_appearance || {}),
-          app_icon_type: 'custom',
-          app_icon_url: publicUrl,
-        }
-        previewCmsAppearance(nextAppearance)
-        return {
-          ...prev,
-          cms_appearance: nextAppearance,
-        }
-      })
+      const nextAppearance = {
+        ...DEFAULT_CMS_APPEARANCE,
+        ...(form.cms_appearance || {}),
+        app_icon_type: 'custom',
+        app_icon_url: publicUrl,
+      }
+      setForm((prev) => ({
+        ...prev,
+        cms_appearance: nextAppearance,
+      }))
+      previewCmsAppearance(nextAppearance)
       setDirty(true)
       pushToast('App logo uploaded. Click "Save Settings" to persist.')
     } catch (err) {
@@ -186,7 +183,7 @@ export default function AdminSiteSettings() {
   const handleSave = useCallback(
     async (event) => {
       if (event) event.preventDefault()
-      if (saving || uploading) return
+      if (saving || uploading || uploadingLogo) return
 
       if (!isValidCvUrl(form.cv_url)) {
         pushToast('CV URL must be a relative path (/cv.pdf) or http(s) URL.', 'error')
@@ -226,14 +223,14 @@ export default function AdminSiteSettings() {
         }
 
         await refreshSettings()
-        pushToast('CV & social links updated.')
+        pushToast('Site settings saved.')
       } catch (err) {
         pushToast(err.message || 'Could not save settings.', 'error')
       } finally {
         setSaving(false)
       }
     },
-    [form, pushToast, refreshSettings, savedCvUrl, saving, uploading]
+    [form, pushToast, refreshSettings, savedCvUrl, saving, uploading, uploadingLogo]
   )
 
   useEffect(() => {
@@ -276,7 +273,7 @@ export default function AdminSiteSettings() {
           )}
           <button
             type="submit"
-            disabled={saving || uploading || loading || Boolean(loadError)}
+            disabled={saving || uploading || uploadingLogo || loading || Boolean(loadError)}
             className="cursor-pointer rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saving ? 'Saving...' : 'Save Settings'}
@@ -406,11 +403,10 @@ export default function AdminSiteSettings() {
                 const file = e.dataTransfer.files?.[0]
                 if (file) handleUploadCv(file)
               }}
-              className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-8 text-center transition ${
-                dragActive
-                  ? 'border-accent bg-accent/5'
-                  : 'border-black/10 bg-surface/40'
-              }`}
+              className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-8 text-center transition ${dragActive
+                ? 'border-accent bg-accent/5'
+                : 'border-black/10 bg-surface/40'
+                }`}
             >
               <p className="text-sm font-medium text-ink">
                 {uploading ? 'Uploading PDF to Supabase Storage...' : 'Drag & drop your CV (PDF) here'}
@@ -553,27 +549,29 @@ export default function AdminSiteSettings() {
             </div>
           </section>
 
-          {/* Bottom full-width: CMS Sidebar & App Icon Appearance */}
+          {/* Bottom full-width: Browser Favicon & CMS Icons */}
           <section className="min-w-0 space-y-6 rounded-3xl border border-black/[0.06] bg-paper p-5 sm:p-6 lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-ink">
-                  CMS Appearance &amp; Icons
+                  Browser Favicon &amp; CMS Icons
                 </h2>
                 <p className="mt-0.5 text-xs text-muted">
-                  Customize the app emblem and sidebar icon style — changes preview live in the sidebar immediately.
+                  Updates the browser tab favicon across the entire site and the CMS sidebar icons live.
                 </p>
               </div>
-              <div className="flex items-center gap-2.5 rounded-2xl border border-black/[0.06] bg-surface/60 px-3.5 py-2">
-                <CmsAppIcon appearance={appearance} size="md" />
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-ink">
-                    {appearance.app_name}
-                  </p>
-                  <p className="truncate text-[10px] text-muted">
-                    {appearance.app_subtitle}
-                  </p>
-                </div>
+              <div className="flex items-center gap-2 rounded-t-xl rounded-b-lg border border-black/10 bg-surface px-3 py-2 shadow-xs">
+                <img
+                  src={buildFaviconHref(appearance)}
+                  alt="Browser tab favicon preview"
+                  className="h-4 w-4 shrink-0 rounded-[4px] object-cover"
+                />
+                <span className="max-w-[160px] truncate text-xs font-medium text-ink">
+                  Izzul — Portfolio
+                </span>
+                <span aria-hidden="true" className="ml-1 text-[10px] text-muted">
+                  ✕
+                </span>
               </div>
             </div>
 
@@ -589,11 +587,10 @@ export default function AdminSiteSettings() {
                         key={styleOpt.id}
                         type="button"
                         onClick={() => updateAppearance('sidebar_icon_style', styleOpt.id)}
-                        className={`flex cursor-pointer flex-col items-start gap-2.5 rounded-2xl border p-3.5 text-left transition ${
-                          selected
-                            ? 'border-accent bg-accent/[0.05] ring-2 ring-accent/15'
-                            : 'border-black/[0.08] bg-surface/40 hover:border-black/15 hover:bg-surface/70'
-                        }`}
+                        className={`flex cursor-pointer flex-col items-start gap-2.5 rounded-2xl border p-3.5 text-left transition ${selected
+                          ? 'border-accent bg-accent/[0.05] ring-2 ring-accent/15'
+                          : 'border-black/[0.08] bg-surface/40 hover:border-black/15 hover:bg-surface/70'
+                          }`}
                       >
                         <div className="flex items-center gap-2">
                           {['projects', 'experience', 'awards', 'settings'].map((iconName) => (
@@ -618,28 +615,39 @@ export default function AdminSiteSettings() {
                 </div>
               </div>
 
-              {/* System / App Icon */}
+              {/* System / App Icon & Browser Favicon */}
               <div className="space-y-4">
                 <div>
-                  <p className={labelBase}>System / App Icon</p>
-                  <div className="grid grid-cols-3 gap-2">
+                  <p className={labelBase}>Browser Favicon &amp; App Icon</p>
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                     {APP_ICON_PRESETS.map((preset) => {
                       const selected = appearance.app_icon_type === preset.id
+                      const presetHref = buildFaviconHref({
+                        ...appearance,
+                        app_icon_type: preset.id,
+                      })
                       return (
                         <button
                           key={preset.id}
                           type="button"
                           onClick={() => updateAppearance('app_icon_type', preset.id)}
-                          className={`flex cursor-pointer flex-col items-center gap-2 rounded-2xl border px-2 py-3 text-center transition ${
-                            selected
-                              ? 'border-accent bg-accent/[0.05] ring-2 ring-accent/15'
-                              : 'border-black/[0.08] bg-surface/40 hover:border-black/15'
-                          }`}
+                          className={`flex cursor-pointer flex-col items-center gap-2 rounded-2xl border px-2 py-3 text-center transition ${selected
+                            ? 'border-accent bg-accent/[0.05] ring-2 ring-accent/15'
+                            : 'border-black/[0.08] bg-surface/40 hover:border-black/15'
+                            }`}
                         >
-                          <CmsAppIcon
-                            appearance={{ ...appearance, app_icon_type: preset.id }}
-                            size="md"
-                          />
+                          {preset.id === 'custom' ? (
+                            <CmsAppIcon
+                              appearance={{ ...appearance, app_icon_type: 'custom' }}
+                              size="md"
+                            />
+                          ) : (
+                            <img
+                              src={presetHref}
+                              alt={preset.label}
+                              className="h-8 w-8 rounded-xl shadow-xs"
+                            />
+                          )}
                           <span className="text-[11px] font-medium text-ink">
                             {preset.label}
                           </span>
@@ -688,11 +696,10 @@ export default function AdminSiteSettings() {
                           key={bg.id}
                           type="button"
                           onClick={() => updateAppearance('app_icon_style', bg.id)}
-                          className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-                            appearance.app_icon_style === bg.id
-                              ? 'border-ink bg-paper text-ink shadow-xs'
-                              : 'border-black/[0.07] bg-surface/50 text-muted hover:text-ink'
-                          }`}
+                          className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition ${appearance.app_icon_style === bg.id
+                            ? 'border-ink bg-paper text-ink shadow-xs'
+                            : 'border-black/[0.07] bg-surface/50 text-muted hover:text-ink'
+                            }`}
                         >
                           <span className={`h-3 w-3 rounded-full ${bg.className}`} />
                           {bg.label}

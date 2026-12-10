@@ -2,6 +2,16 @@ import { APP_ICON_BG_STYLES, SIDEBAR_BADGE_COLORS } from './cmsAppearancePresets
 
 function AppEmblemGlyph({ type = 'terminal', className = 'h-4 w-4' }) {
   switch (type) {
+    case 'spark':
+      return (
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className={className}>
+          <path
+            d="M12 3.5 14 10l6.5 2-6.5 2-2 6.5-2-6.5L3.5 12 10 10l2-6.5Z"
+            fill="currentColor"
+          />
+          <circle cx="18" cy="6" r="1.6" fill="currentColor" fillOpacity="0.65" />
+        </svg>
+      )
     case 'prism':
       return (
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className={className}>

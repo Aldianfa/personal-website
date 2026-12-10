@@ -132,7 +132,7 @@ export async function getSiteSettings() {
     .maybeSingle()
 
   if (error || !data) {
-    return { ...DEFAULT_SITE_SETTINGS }
+    return mergeSiteSettings(null)
   }
   return mergeSiteSettings(data)
 }
@@ -236,6 +236,11 @@ export async function uploadCmsBrandLogo(file) {
     })
 
   if (uploadError) {
+    if (String(uploadError.message || '').toLowerCase().includes('mime type')) {
+      throw new Error(
+        'Bucket "portfolio-media" rejected this file type. Upload PNG/WebP, or re-run docs/sql/cms-setup.sql to allow SVG.'
+      )
+    }
     throw new Error(formatSettingsError(uploadError, 'Failed to upload app logo.'))
   }
 

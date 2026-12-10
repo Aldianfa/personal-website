@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DEFAULT_SITE_SETTINGS, getSiteSettings } from '../lib/siteSettings'
 import {
+  buildFaviconHref,
   normalizeCmsAppearance,
   readCachedCmsAppearance,
   writeCachedCmsAppearance,
@@ -32,12 +33,35 @@ export function SiteSettingsProvider({ children }) {
   }, [])
 
   useEffect(() => {
+    const href = buildFaviconHref(settings.cms_appearance)
+    if (!href) return
+
+    const ensureLink = (rel) => {
+      let el = document.querySelector(`link[rel="${rel}"]`)
+      if (!el) {
+        el = document.createElement('link')
+        el.rel = rel
+        document.head.appendChild(el)
+      }
+      if (href.startsWith('data:image/svg+xml')) {
+        el.type = 'image/svg+xml'
+      } else {
+        el.removeAttribute('type')
+      }
+      el.href = href
+    }
+
+    ensureLink('icon')
+    ensureLink('apple-touch-icon')
+  }, [settings.cms_appearance])
+
+  useEffect(() => {
     let active = true
     getSiteSettings()
       .then((next) => {
         if (active) setSettings(next)
       })
-      .catch(() => {})
+      .catch(() => { })
     return () => {
       active = false
     }
