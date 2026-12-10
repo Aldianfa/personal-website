@@ -33,12 +33,12 @@ function formatSettingsError(error, fallback) {
 
 export const DEFAULT_SITE_SETTINGS = {
   id: 'default',
-  email: 'hi@izzul.dev',
+  email: 'aldianfa7@gmail.com',
   website_label: 'izzul.dev',
   cv_url: '/cv.pdf',
-  cv_filename: 'CV-Izzul.pdf',
-  linkedin_url: 'https://www.linkedin.com/in/izzul',
-  github_url: 'https://github.com',
+  cv_filename: 'CV-Aldian-Faizzul-Anwar.pdf',
+  linkedin_url: 'https://www.linkedin.com/in/aldianfa/',
+  github_url: 'https://github.com/Aldianfa',
   instagram_url: '',
   x_url: '',
   cms_appearance: DEFAULT_CMS_APPEARANCE,

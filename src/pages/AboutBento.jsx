@@ -26,10 +26,12 @@ const FALLBACK_TECH_STACK = [
   { id: 'php', name: 'PHP', category: 'Backend Core', icon_key: 'php', accent_color: 'indigo' },
   { id: 'filament', name: 'Filament', category: 'Admin Panel & TALL', icon_key: 'filament', accent_color: 'amber' },
   { id: 'react', name: 'React', category: 'Frontend Ecosystem', icon_key: 'react', accent_color: 'cyan' },
-  { id: 'tailwind', name: 'Tailwind', category: 'Design Systems', icon_key: 'tailwind', accent_color: 'sky' },
-  { id: 'postgres', name: 'PostgreSQL', category: 'Database & Schemas', icon_key: 'postgres', accent_color: 'slate' },
+  { id: 'flutter', name: 'Flutter & Dart', category: 'Android & Mobile Apps', icon_key: 'mobile', accent_color: 'sky' },
+  { id: 'tailwind', name: 'Tailwind CSS', category: 'Design Systems', icon_key: 'tailwind', accent_color: 'blue' },
+  { id: 'sql', name: 'SQL & PostgreSQL', category: 'Database & Schemas', icon_key: 'postgres', accent_color: 'slate' },
+  { id: 'figma', name: 'Figma', category: 'UI Design & Flows', icon_key: 'code', accent_color: 'purple' },
   { id: 'docker', name: 'Docker', category: 'Containers & DevOps', icon_key: 'docker', accent_color: 'blue' },
-  { id: 'ai', name: 'AI Agents', category: 'Automation & Workflows', icon_key: 'ai', accent_color: 'purple' },
+  { id: 'ai', name: 'AI Workflows', category: 'Automation & Agents', icon_key: 'ai', accent_color: 'emerald' },
 ]
 
 const SECTION_LAYOUT = [
