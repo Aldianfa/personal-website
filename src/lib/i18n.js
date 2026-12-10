@@ -146,6 +146,9 @@ export const TRANSLATIONS = {
       keyImpact: 'Key Impact & Responsibilities',
       academicTitle: 'Academic Background',
       coreFocusAreas: 'Core Focus Areas',
+      organizationsTitle: 'Organizations & Leadership',
+      organizationsSubtitle: 'Student governance, developer communities & partnerships',
+      orgHighlightsLabel: 'Leadership & Impact',
       awardsTitle: 'Honors & Awards',
       recognitionsSuffix: 'Recognitions',
       techStackTitle: 'Tech Stack',
@@ -169,6 +172,12 @@ export const TRANSLATIONS = {
           eyebrow: 'Foundations',
           summary: 'Fast-Track Master (M.Kom) & Bachelor of Informatics',
           meta: '2020 - 2025',
+        },
+        organizations: {
+          label: 'Organizations',
+          eyebrow: 'Leadership & Community',
+          summary: 'Vice Chairman HMPS Encoder & Core Team GDSC Maliki.',
+          meta: '3 leadership roles',
         },
         awards: {
           label: 'Awards',
@@ -301,6 +310,53 @@ export const TRANSLATIONS = {
             'HMPS Encoder Vice President',
             'GDSC Maliki Core Team',
           ],
+        },
+      ],
+      organizations: [
+        {
+          id: 'hmps-encoder-vc',
+          organization: 'HMPS Encoder (Informatics Student Association)',
+          role: 'Vice Chairman',
+          period: 'Jul 2022 — Dec 2022',
+          location: 'UIN Maulana Malik Ibrahim Malang',
+          description:
+            'Directed cross-divisional student governance and IT community programs for the Informatics Engineering department.',
+          highlights: [
+            'Managed 7 divisions with 60 members, successfully overseeing the execution of 30+ departmental programs.',
+            'Served as Person in Charge (PIC) for the IT Community, organizing 15+ IT workshops and events to sharpen students’ practical technology skills.',
+            'Coordinated strategic alignment between department leadership, student committees, and 10 technical communities.',
+          ],
+          skills: ['Leadership', 'Team Management', 'Program Strategy', 'IT Community', 'Public Speaking'],
+        },
+        {
+          id: 'gdsc-maliki',
+          organization: 'GDSC Maliki (Google Developer Student Club)',
+          role: 'Core Team Partnership & Affiliation',
+          period: 'Sep 2022 — Jan 2023',
+          location: 'UIN Maulana Malik Ibrahim Malang',
+          description:
+            'Built strategic external partnerships and strengthened collaboration across campus developer communities.',
+          highlights: [
+            'Led a team of 4 members to coordinate partnership initiatives and event collaborations.',
+            'Established partnerships with 2+ external tech organizations to broaden industry exposure for students.',
+            'Managed affiliation and collaborative programs with 11 internal campus communities.',
+          ],
+          skills: ['Partnership', 'Stakeholder Communication', 'Community Building', 'Team Leadership'],
+        },
+        {
+          id: 'hmps-encoder-pr',
+          organization: 'HMPS Encoder (Informatics Student Association)',
+          role: 'Staff of Public Relation',
+          period: 'Jul 2021 — Dec 2021',
+          location: 'UIN Maulana Malik Ibrahim Malang',
+          description:
+            'Managed external communications, student liaison channels, and digital outreach for large-scale department events.',
+          highlights: [
+            'Acted as primary liaison between the student association and 400+ department students.',
+            'Co-organized a virtual event that attracted over 1,000 participants.',
+            'Grew the association’s Instagram engagement by 90% through targeted digital campaigns and consistent content.',
+          ],
+          skills: ['Public Relations', 'Event Communication', 'Digital Outreach', 'Community Engagement'],
         },
       ],
       awards: [
@@ -527,6 +583,9 @@ export const TRANSLATIONS = {
       keyImpact: 'Dampak Utama & Tanggung Jawab',
       academicTitle: 'Latar Belakang Pendidikan',
       coreFocusAreas: 'Bidang Fokus Utama',
+      organizationsTitle: 'Organisasi & Kepemimpinan',
+      organizationsSubtitle: 'Kepengurusan mahasiswa, komunitas developer & kemitraan',
+      orgHighlightsLabel: 'Kepemimpinan & Dampak',
       awardsTitle: 'Penghargaan & Prestasi',
       recognitionsSuffix: 'Penghargaan',
       techStackTitle: 'Tech Stack',
@@ -550,6 +609,12 @@ export const TRANSLATIONS = {
           eyebrow: 'Fondasi',
           summary: 'Fast-Track Magister (M.Kom) & Sarjana Teknik Informatika',
           meta: '2020 - 2025',
+        },
+        organizations: {
+          label: 'Organisasi',
+          eyebrow: 'Kepemimpinan & Komunitas',
+          summary: 'Wakil Ketua HMPS Encoder & Core Team GDSC Maliki.',
+          meta: '3 peran kepemimpinan',
         },
         awards: {
           label: 'Penghargaan',
@@ -682,6 +747,53 @@ export const TRANSLATIONS = {
             'Wakil Ketua HMPS Encoder',
             'Core Team GDSC Maliki',
           ],
+        },
+      ],
+      organizations: [
+        {
+          id: 'hmps-encoder-vc',
+          organization: 'HMPS Encoder (Himpunan Mahasiswa Teknik Informatika)',
+          role: 'Wakil Ketua (Vice Chairman)',
+          period: 'Jul 2022 — Des 2022',
+          location: 'UIN Maulana Malik Ibrahim Malang',
+          description:
+            'Mengarahkan tata kelola lintas divisi dan program komunitas IT di jurusan Teknik Informatika.',
+          highlights: [
+            'Mengelola 7 divisi dengan 60 anggota serta mengawal pelaksanaan lebih dari 30 program kerja jurusan.',
+            'Menjabat sebagai Person in Charge (PIC) Komunitas IT yang menyelenggarakan 15+ acara dan workshop IT untuk meningkatkan keterampilan praktis mahasiswa.',
+            'Menyelaraskan kolaborasi antara pimpinan jurusan, panitia kegiatan, dan 10 komunitas teknis.',
+          ],
+          skills: ['Leadership', 'Team Management', 'Program Strategy', 'IT Community', 'Public Speaking'],
+        },
+        {
+          id: 'gdsc-maliki',
+          organization: 'GDSC Maliki (Google Developer Student Club)',
+          role: 'Core Team Partnership & Afiliasi',
+          period: 'Sep 2022 — Jan 2023',
+          location: 'UIN Maulana Malik Ibrahim Malang',
+          description:
+            'Membangun kemitraan strategis eksternal dan memperkuat kolaborasi antar komunitas developer kampus.',
+          highlights: [
+            'Memimpin tim beranggotakan 4 orang untuk mengoordinasikan inisiatif kemitraan dan kolaborasi acara.',
+            'Menjalin kemitraan dengan 2+ organisasi teknologi eksternal untuk memperluas wawasan industri mahasiswa.',
+            'Mengelola afiliasi dan program kolaboratif bersama 11 komunitas internal kampus.',
+          ],
+          skills: ['Partnership', 'Stakeholder Communication', 'Community Building', 'Team Leadership'],
+        },
+        {
+          id: 'hmps-encoder-pr',
+          organization: 'HMPS Encoder (Himpunan Mahasiswa Teknik Informatika)',
+          role: 'Staf Hubungan Masyarakat (Public Relation)',
+          period: 'Jul 2021 — Des 2021',
+          location: 'UIN Maulana Malik Ibrahim Malang',
+          description:
+            'Mengelola komunikasi eksternal, saluran penghubung mahasiswa, dan publikasi digital untuk acara berskala besar.',
+          highlights: [
+            'Berperan sebagai penghubung utama antara himpunan dan 400+ mahasiswa jurusan.',
+            'Turut menyelenggarakan acara virtual yang diikuti lebih dari 1.000 peserta.',
+            'Meningkatkan engagement Instagram himpunan sebesar 90% melalui strategi publikasi digital yang terarah.',
+          ],
+          skills: ['Public Relations', 'Event Communication', 'Digital Outreach', 'Community Engagement'],
         },
       ],
       awards: [
@@ -854,6 +966,20 @@ export function localizeAward(item, lang = DEFAULT_LANG) {
     period: pickLocalizedText(item, lang, 'period'),
     category: pickLocalizedText(item, lang, 'category'),
     description: pickLocalizedText(item, lang, 'description'),
+  }
+}
+
+export function localizeOrganization(item, lang = DEFAULT_LANG) {
+  if (!item) return item
+  return {
+    ...item,
+    organization: pickLocalizedText(item, lang, 'organization'),
+    role: pickLocalizedText(item, lang, 'role'),
+    period: pickLocalizedText(item, lang, 'period'),
+    location: pickLocalizedText(item, lang, 'location'),
+    description: pickLocalizedText(item, lang, 'description'),
+    highlights: pickLocalizedArray(item, lang, 'highlights'),
+    skills: Array.isArray(item.skills) ? item.skills : [],
   }
 }
 

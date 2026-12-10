@@ -10,6 +10,7 @@ import {
   localizeAward,
   localizeEducation,
   localizeExperience,
+  localizeOrganization,
   localizeTechStackItem,
 } from '../lib/i18n'
 import { AwardIcon, TechStackIcon } from '../lib/aboutIcons'
@@ -36,8 +37,9 @@ const FALLBACK_TECH_STACK = [
 
 const SECTION_LAYOUT = [
   { id: 'about', size: 'sm:col-span-2', icon: '\u2733' },
-  { id: 'work', size: 'sm:row-span-2', icon: '\u2197' },
+  { id: 'work', size: 'sm:row-span-3', icon: '\u2197' },
   { id: 'education', size: '', icon: '\u2318' },
+  { id: 'organizations', size: '', icon: '\u25C8' },
   { id: 'awards', size: '', icon: '\u2727' },
   { id: 'stack', size: 'sm:col-span-2', icon: '\u2301' },
 ]
@@ -69,7 +71,7 @@ function AboutBento() {
       .then((data) => {
         if (active) setCmsAbout(data)
       })
-      .catch(() => {})
+      .catch(() => { })
     return () => {
       active = false
     }
@@ -85,13 +87,18 @@ function AboutBento() {
       ? cmsAbout.education.map((item) => localizeEducation(item, lang))
       : a.education
 
+  const ORGANIZATIONS_DATA =
+    Array.isArray(cmsAbout?.organizations) && cmsAbout.organizations.length > 0
+      ? cmsAbout.organizations.map((item) => localizeOrganization(item, lang))
+      : a.organizations || []
+
   const AWARDS_DATA = (
     Array.isArray(cmsAbout?.awards) && cmsAbout.awards.length > 0
       ? cmsAbout.awards.map((item) => localizeAward(item, lang))
       : a.awards.map((award, idx) => ({
-          ...award,
-          ...FALLBACK_AWARD_META[idx % FALLBACK_AWARD_META.length],
-        }))
+        ...award,
+        ...FALLBACK_AWARD_META[idx % FALLBACK_AWARD_META.length],
+      }))
   ).map((award) => ({
     ...award,
     iconBg: getAccentClasses(award.accent_color, 'amber'),
@@ -119,6 +126,11 @@ function AboutBento() {
     let meta = base.meta
     if (item.id === 'work' && cmsAbout?.experiences?.length) {
       meta = lang === 'id' ? `${WORK_EXPERIENCES.length} peran` : `${WORK_EXPERIENCES.length} roles`
+    } else if (item.id === 'organizations' && cmsAbout?.organizations?.length) {
+      meta =
+        lang === 'id'
+          ? `${ORGANIZATIONS_DATA.length} peran kepemimpinan`
+          : `${ORGANIZATIONS_DATA.length} leadership roles`
     } else if (item.id === 'awards' && cmsAbout?.awards?.length) {
       meta =
         lang === 'id'
@@ -166,6 +178,7 @@ function AboutBento() {
     setActiveSection(null)
   }
   const [expandedWork, setExpandedWork] = useState({})
+  const [expandedOrg, setExpandedOrg] = useState({})
   const [copied, setCopied] = useState(false)
 
   const handleCopyEmail = (e) => {
@@ -177,6 +190,13 @@ function AboutBento() {
 
   const toggleWork = (id, defaultOpen = false) => {
     setExpandedWork((prev) => ({
+      ...prev,
+      [id]: !(prev[id] ?? defaultOpen),
+    }))
+  }
+
+  const toggleOrg = (id, defaultOpen = false) => {
+    setExpandedOrg((prev) => ({
       ...prev,
       [id]: !(prev[id] ?? defaultOpen),
     }))
@@ -727,6 +747,150 @@ function AboutBento() {
                               </div>
                             </div>
                           ))}
+                        </div>
+                      </motion.div>
+                    )}
+
+                    {/* TAB 3B: ORGANIZATIONS & LEADERSHIP */}
+                    {activeSection === 'organizations' && (
+                      <motion.div
+                        key="organizations"
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.22, ease: 'easeOut' }}
+                        className="space-y-4"
+                      >
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <div>
+                            <h2 className="text-xl font-bold tracking-tight text-ink">
+                              {a.organizationsTitle}
+                            </h2>
+                            <p className="mt-0.5 text-xs text-muted">{a.organizationsSubtitle}</p>
+                          </div>
+                          <span className="text-[11px] font-medium text-muted">{a.clickToExpand}</span>
+                        </div>
+
+                        <div className="space-y-3">
+                          {ORGANIZATIONS_DATA.map((org, orgIdx) => {
+                            const orgKey = org.id || `${org.organization}-${orgIdx}`
+                            const defaultOpen = orgIdx === 0
+                            const isExpanded = expandedOrg[orgKey] ?? defaultOpen
+                            const hasHighlights =
+                              Array.isArray(org.highlights) && org.highlights.length > 0
+
+                            return (
+                              <motion.div
+                                key={orgKey}
+                                layout="position"
+                                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                                className="rounded-2xl bg-white p-4.5 shadow-xs border border-black/[0.04] transition-all duration-200 hover:border-black/15 md:p-5"
+                              >
+                                <div
+                                  role={hasHighlights ? 'button' : undefined}
+                                  tabIndex={hasHighlights ? 0 : undefined}
+                                  aria-expanded={hasHighlights ? isExpanded : undefined}
+                                  aria-label={
+                                    hasHighlights
+                                      ? `${org.organization}: ${isExpanded ? 'collapse' : 'expand'} details`
+                                      : undefined
+                                  }
+                                  onKeyDown={
+                                    hasHighlights
+                                      ? (event) => {
+                                        if (event.key === 'Enter' || event.key === ' ') {
+                                          event.preventDefault()
+                                          toggleOrg(orgKey, defaultOpen)
+                                        }
+                                      }
+                                      : undefined
+                                  }
+                                  onClick={
+                                    hasHighlights
+                                      ? () => toggleOrg(orgKey, defaultOpen)
+                                      : undefined
+                                  }
+                                  className={`flex flex-wrap items-start justify-between gap-3 rounded-lg select-none focus-visible:outline-2 focus-visible:outline-accent ${hasHighlights ? 'cursor-pointer' : ''
+                                    }`}
+                                >
+                                  <div>
+                                    <h3 className="text-sm font-bold text-ink md:text-base">
+                                      {org.organization}
+                                    </h3>
+                                    <p className="text-xs font-semibold text-accent">{org.role}</p>
+                                    {org.location && (
+                                      <p className="mt-0.5 text-[11px] text-muted">{org.location}</p>
+                                    )}
+                                  </div>
+
+                                  <div className="flex items-center gap-2">
+                                    {org.period && (
+                                      <span className="rounded-full bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-muted shadow-xs border border-black/[0.04]">
+                                        {org.period}
+                                      </span>
+                                    )}
+                                    {hasHighlights && (
+                                      <motion.div
+                                        animate={{ rotate: isExpanded ? 180 : 0 }}
+                                        transition={{ duration: 0.2, ease: 'easeOut' }}
+                                        className="flex h-6 w-6 items-center justify-center rounded-full bg-surface text-muted shadow-xs border border-black/[0.04]"
+                                      >
+                                        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                          <polyline points="6 9 12 15 18 9" />
+                                        </svg>
+                                      </motion.div>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {org.description && (
+                                  <p className="mt-2 text-xs leading-relaxed text-muted">
+                                    {org.description}
+                                  </p>
+                                )}
+
+                                {hasHighlights && (
+                                  <AnimatePresence initial={false}>
+                                    {isExpanded && (
+                                      <motion.div
+                                        initial={{ opacity: 0, height: 0 }}
+                                        animate={{ opacity: 1, height: 'auto' }}
+                                        exit={{ opacity: 0, height: 0 }}
+                                        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                                        className="overflow-hidden"
+                                      >
+                                        <div className="mt-3.5 border-t border-black/[0.06] pt-3">
+                                          <p className="text-[10px] font-bold uppercase tracking-wider text-muted">
+                                            {a.orgHighlightsLabel}
+                                          </p>
+                                          <ul className="mt-2 space-y-1.5">
+                                            {org.highlights.map((item, i) => (
+                                              <li key={i} className="flex items-start gap-2 text-xs leading-relaxed text-ink/80">
+                                                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                                                <span>{item}</span>
+                                              </li>
+                                            ))}
+                                          </ul>
+                                        </div>
+                                      </motion.div>
+                                    )}
+                                  </AnimatePresence>
+                                )}
+
+                                {Array.isArray(org.skills) && org.skills.length > 0 && (
+                                  <div className="mt-3 flex flex-wrap gap-1.5 pt-2">
+                                    {org.skills.map((skill) => (
+                                      <span
+                                        key={skill}
+                                        className="rounded-lg bg-surface px-2.5 py-0.5 text-[10px] font-medium text-ink/75 border border-black/[0.04] shadow-xs cursor-default"
+                                      >
+                                        {skill}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </motion.div>
+                            )
+                          })}
                         </div>
                       </motion.div>
                     )}

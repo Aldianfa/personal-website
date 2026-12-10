@@ -7,6 +7,7 @@ import AdminProjectEditor from './AdminProjectEditor'
 import AdminTechnologies from './AdminTechnologies'
 import AdminAboutExperience from './AdminAboutExperience'
 import AdminAboutEducation from './AdminAboutEducation'
+import AdminAboutOrganizations from './AdminAboutOrganizations'
 import AdminAboutAwards from './AdminAboutAwards'
 import AdminAboutTechStack from './AdminAboutTechStack'
 import AdminSiteSettings from './AdminSiteSettings'
@@ -30,6 +31,7 @@ export default function AdminRoutes() {
           <Route path="technologies" element={<AdminTechnologies />} />
           <Route path="about/experience" element={<AdminAboutExperience />} />
           <Route path="about/education" element={<AdminAboutEducation />} />
+          <Route path="about/organizations" element={<AdminAboutOrganizations />} />
           <Route path="about/awards" element={<AdminAboutAwards />} />
           <Route path="about/tech-stack" element={<AdminAboutTechStack />} />
           <Route path="settings" element={<AdminSiteSettings />} />

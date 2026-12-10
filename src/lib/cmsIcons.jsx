@@ -231,6 +231,41 @@ function NavGlyph({ name, duotone = true, className = 'h-[18px] w-[18px]' }) {
           />
         </svg>
       )
+    case 'organizations':
+      return (
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className={className}>
+          <circle
+            cx="9"
+            cy="8"
+            r="3.25"
+            fill="currentColor"
+            fillOpacity={fillOpacity}
+            stroke="currentColor"
+            strokeWidth={strokeWidth}
+          />
+          <path
+            d="M3.5 19a5.5 5.5 0 0 1 11 0"
+            stroke="currentColor"
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+          />
+          <circle
+            cx="16.5"
+            cy="9.25"
+            r="2.4"
+            fill="currentColor"
+            fillOpacity={fillOpacity}
+            stroke="currentColor"
+            strokeWidth={strokeWidth}
+          />
+          <path
+            d="M16.5 14.5c2.2 0 4 1.6 4 4"
+            stroke="currentColor"
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+          />
+        </svg>
+      )
     case 'awards':
       return (
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className={className}>

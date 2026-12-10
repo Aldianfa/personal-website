@@ -4,6 +4,7 @@ import { formatSupabaseError } from './adminQueries'
 export const ABOUT_TABLES = {
   experiences: 'about_experiences',
   education: 'about_education',
+  organizations: 'about_organizations',
   awards: 'about_awards',
   techStack: 'about_tech_stack',
 }
@@ -60,8 +61,12 @@ export async function getAdminAboutItems(table) {
 
   if (error) {
     if (error.code === '42P01' || error.message?.toLowerCase().includes('does not exist')) {
+      const setupHint =
+        table === ABOUT_TABLES.organizations
+          ? 'docs/sql/about-organizations-setup.sql'
+          : 'docs/sql/about-cms-setup.sql'
       throw new Error(
-        `Table "${table}" not found. Run docs/sql/about-cms-setup.sql in the Supabase SQL Editor first.`
+          `Table "${table}" not found. Run ${setupHint} in the Supabase SQL Editor first.`
       )
     }
     throw new Error(formatSupabaseError(error, `Failed to load ${table}.`))

@@ -1,6 +1,6 @@
 -- ============================================================================
 -- About Page CMS Migration for izzul-story-site
--- Tables: about_experiences, about_education, about_awards, about_tech_stack
+-- Tables: about_experiences, about_education, about_organizations, about_awards, about_tech_stack
 -- Run once in the Supabase SQL Editor. Safe to re-run (idempotent).
 -- ============================================================================
 
@@ -223,6 +223,57 @@ create policy "CMS admin update about_tech_stack"
 drop policy if exists "CMS admin delete about_tech_stack" on public.about_tech_stack;
 create policy "CMS admin delete about_tech_stack"
   on public.about_tech_stack for delete to authenticated
+  using (public.is_cms_admin());
+
+-- ----------------------------------------------------------------------------
+-- 4b. Organizations & Leadership
+-- ----------------------------------------------------------------------------
+create table if not exists public.about_organizations (
+  id uuid primary key default gen_random_uuid(),
+  organization varchar not null,
+  role varchar not null,
+  period varchar,
+  location varchar,
+  description text,
+  highlights jsonb not null default '[]'::jsonb,
+  skills jsonb not null default '[]'::jsonb,
+  translations jsonb not null default '{}'::jsonb,
+  sort_order int not null default 0,
+  is_published boolean not null default true,
+  created_at timestamp with time zone default now(),
+  updated_at timestamp with time zone default now()
+);
+
+drop trigger if exists trg_about_organizations_updated_at on public.about_organizations;
+create trigger trg_about_organizations_updated_at
+  before update on public.about_organizations
+  for each row execute function public.set_updated_at();
+
+alter table public.about_organizations enable row level security;
+
+drop policy if exists "Public read published about_organizations" on public.about_organizations;
+create policy "Public read published about_organizations"
+  on public.about_organizations for select
+  using (is_published = true);
+
+drop policy if exists "CMS admin read all about_organizations" on public.about_organizations;
+create policy "CMS admin read all about_organizations"
+  on public.about_organizations for select to authenticated
+  using (public.is_cms_admin());
+
+drop policy if exists "CMS admin insert about_organizations" on public.about_organizations;
+create policy "CMS admin insert about_organizations"
+  on public.about_organizations for insert to authenticated
+  with check (public.is_cms_admin());
+
+drop policy if exists "CMS admin update about_organizations" on public.about_organizations;
+create policy "CMS admin update about_organizations"
+  on public.about_organizations for update to authenticated
+  using (public.is_cms_admin()) with check (public.is_cms_admin());
+
+drop policy if exists "CMS admin delete about_organizations" on public.about_organizations;
+create policy "CMS admin delete about_organizations"
+  on public.about_organizations for delete to authenticated
   using (public.is_cms_admin());
 
 -- ----------------------------------------------------------------------------

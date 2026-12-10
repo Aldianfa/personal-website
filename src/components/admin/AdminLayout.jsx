@@ -19,6 +19,7 @@ const NAV_GROUPS = [
     items: [
       { to: '/admin/about/experience', label: 'Work Experience', iconName: 'experience' },
       { to: '/admin/about/education', label: 'Education', iconName: 'education' },
+      { to: '/admin/about/organizations', label: 'Organizations', iconName: 'organizations' },
       { to: '/admin/about/awards', label: 'Awards', iconName: 'awards' },
       { to: '/admin/about/tech-stack', label: 'Tech Stack', iconName: 'techStack' },
     ],

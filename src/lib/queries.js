@@ -225,9 +225,10 @@ async function fetchPublishedAboutTable(table) {
 }
 
 export async function getAboutData() {
-  const [experiences, education, awards, techStack] = await Promise.all([
+  const [experiences, education, organizations, awards, techStack] = await Promise.all([
     fetchPublishedAboutTable('about_experiences'),
     fetchPublishedAboutTable('about_education'),
+    fetchPublishedAboutTable('about_organizations'),
     fetchPublishedAboutTable('about_awards'),
     fetchPublishedAboutTable('about_tech_stack'),
   ])
@@ -235,6 +236,7 @@ export async function getAboutData() {
   return {
     experiences,
     education,
+    organizations,
     awards,
     techStack,
   }

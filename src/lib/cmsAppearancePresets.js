@@ -62,6 +62,7 @@ export const SIDEBAR_BADGE_COLORS = {
   technologies: 'bg-violet-500/12 text-violet-600',
   experience: 'bg-emerald-500/12 text-emerald-600',
   education: 'bg-amber-500/12 text-amber-600',
+  organizations: 'bg-sky-500/12 text-sky-600',
   awards: 'bg-rose-500/12 text-rose-600',
   techStack: 'bg-cyan-500/12 text-cyan-600',
   settings: 'bg-slate-500/12 text-slate-700',
