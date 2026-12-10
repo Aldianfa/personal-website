@@ -264,7 +264,7 @@ function AboutBento() {
                 className="flex flex-col justify-between rounded-[2rem] bg-surface p-6 transition-shadow duration-500 hover:shadow-[0_24px_80px_rgba(29,29,31,0.08)]"
               >
                 <div>
-                  <h1 className="text-2xl font-bold tracking-tight text-ink">Izzul</h1>
+                  <h1 className="text-2xl font-bold tracking-tight text-ink">Aldian Faizzul Anwar</h1>
                   <p className="mt-0.5 text-xs font-semibold text-accent">
                     {a.roleTagline}
                   </p>
